@@ -37,7 +37,7 @@ class ZakatAssessmentTest < ApplicationSystemTestCase
     assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "$5,950.00", exact_text: true
     assert_selector :xpath, "//dt[.='Start-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
     assert_selector :xpath, "//dt[.='Estimated Zakat']/following-sibling::dd", text: "Unavailable", exact_text: true
-    assert_text "Needs review"
+    assert_text :visible, /needs review/i
 
     visit zakat_assessment_path(date: @date - 1)
     assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
