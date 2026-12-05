@@ -17,8 +17,8 @@ en:
       net_zakatable: Net Zakatable wealth
       estimated_amount: Estimated Zakat
       nisab: Nisab
-      proposed_nisab: The proposed fiat threshold uses 595 grams of silver. The figures below are informational while the policy is awaiting approval.
-      approved_nisab: The policy uses each valuation date’s confirmed metal quote. Nisab is an eligibility threshold.
+      proposed_nisab: The threshold uses 595 grams of pure silver. Save the dated assessment settings under the active policy to use it for an estimate.
+      approved_nisab: The policy values 595 grams of pure silver using the confirmed quote for each valuation date. Nisab is an eligibility threshold.
       start_nisab: Start-date threshold
       end_nisab: Assessment-date threshold
       start_settings: Edit Hawl start-date facts
@@ -47,7 +47,7 @@ en:
       settings_for: "These settings apply to %{date}. Confirm facts separately for the Hawl start and assessment dates."
       hawl_help: Enter the calendar dates for the start and lunar anniversary of the same Hawl. They should be 354 or 355 days apart. Review continuity for that period as of the selected date.
       silver_quote: Silver price per gram
-      quote_help: Use a dated quote for the exact valuation date. Provide its currency and a short source label.
+      quote_help: Enter a price per gram of pure silver for the exact valuation date, its currency, and a short source label.
       share_help: Enter a fraction from 0 to 1. For example, enter 0.4 for a 40% share.
       exclusions_help: "Enter amounts attributable to your share in %{currency}. Enter zero for each exclusion that does not apply. Leave unknown amounts blank."
       debt_help: "Enter substantiated outstanding principal for your share in %{currency} and a short reference. Debt deductions require an approved treatment."
@@ -61,7 +61,7 @@ en:
       hawl_start_on: Hawl start date
       lunar_anniversary_on: Lunar anniversary date
       continuity_status: Continuity of qualifying wealth
-      inventory_complete: Have you accounted for all relevant wealth?
+      inventory_complete: Is your wealth inventory complete, with no unresolved essential-needs exclusions?
       no_other_qualifying_debts: Have you accounted for all possible qualifying debts?
       silver_price_per_gram: Price per gram
       silver_quote_currency: Quote currency code
@@ -126,7 +126,7 @@ en:
       owned_exclusion_applied: Confirmed exclusions were removed from your share.
       ownership_unknown: Confirm beneficial ownership as of this date.
       purpose_unknown: Confirm the asset’s purpose as of this date.
-      policy_unapproved: The Hanafi policy for a complete estimate is awaiting approval.
+      policy_unapproved: Save the dated assessment settings under the active Hanafi policy.
       capacity_unknown: Confirm personal eligibility on both dates.
       capacity_not_eligible: Confirmed personal ineligibility for this period.
       hawl_unknown: Confirm your lunar dates and whether the wealth was fully depleted.
@@ -142,7 +142,7 @@ en:
       duplicate_obligation: The same obligation appeared more than once.
       invalid_input: The dated source and the submitted facts require review.
       missing_balance: Sure has no exact dated balance in the account’s currency.
-      historical_coverage_missing: Confirm the dated facts and the completeness of your wealth inventory at both endpoints.
+      historical_coverage_missing: Confirm the dated facts and wealth inventory at both endpoints. Resolve any essential-needs exclusions before confirming the inventory.
       fx_missing: The exact-date reporting currency rate is missing.
       fx_stale: The available stored exchange rate is older than the valuation date.
       fx_future: The available stored exchange rate is dated after the valuation date.

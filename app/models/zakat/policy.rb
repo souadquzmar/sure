@@ -1,7 +1,8 @@
+# frozen_string_literal: true
+
 class Zakat::Policy
   RATE = BigDecimal("0.025")
-  PROPOSED_SILVER_GRAMS = BigDecimal("595")
-  APPROVED = [].freeze
+  SILVER_NISAB_GRAMS = BigDecimal("595")
 
   Pack = Data.define(:id, :version, :approval_reference, :madhhab, :monetary_group, :debt_treatment,
     :essential_needs, :nisab_basis, :weights, :calendar, :rate, :rounding, :freshness_days) do
@@ -26,6 +27,15 @@ class Zakat::Policy
         weight&.positive?
       end
   end
+
+  APPROVED = [
+    Pack.new(id: "hanafi-monetary-v1", version: "1",
+      approval_reference: "docs/zakat/to-be/DECISIONS.md#hanafi-monetary-v1-team-approval",
+      madhhab: :hanafi, monetary_group: :owned_cash, debt_treatment: :no_debts,
+      essential_needs: :no_additional_deduction, nisab_basis: :silver,
+      weights: { silver: SILVER_NISAB_GRAMS }.freeze, calendar: :confirmed_lunar_dates,
+      rate: RATE, rounding: :half_up, freshness_days: 0)
+  ].freeze
 
   def self.current
     APPROVED.first

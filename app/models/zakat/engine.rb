@@ -160,6 +160,7 @@ class Zakat::Engine
         rate = validated_rate(quote.fx, date, quote.currency, input.currency)
         next unless quote.data_state == :usable && quote.quoted_on == date && price&.positive? &&
           rate && normalized == price * rate
+        next unless quote.evidence.any? { |fact| fact.effective_on == date && fact.reference.present? }
 
         normalized * Contract.decimal(policy.weights.fetch(metal))
       end

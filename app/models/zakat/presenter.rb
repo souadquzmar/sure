@@ -59,7 +59,7 @@ class Zakat::Presenter
     return if input.policy
 
     quote = input.threshold_facts.find { |fact| fact.as_of == date }&.quotes&.find { |entry| entry.metal == :silver }
-    quote&.normalized_price_per_gram&.*(Zakat::Policy::PROPOSED_SILVER_GRAMS)
+    quote&.normalized_price_per_gram&.*(Zakat::Policy::SILVER_NISAB_GRAMS)
   end
 
   def threshold_amounts

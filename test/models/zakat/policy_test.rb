@@ -4,9 +4,13 @@ require_relative "../../support/zakat_test_data"
 class Zakat::PolicyTest < ActiveSupport::TestCase
   include ZakatTestData
 
-  test "proposed or synthetic policy IDs do not resolve to a production policy" do
-    assert_nil Zakat::Policy.current
-    assert_nil Zakat::Policy.resolve("hanafi-monetary-v1", "1")
+  test "registers the team-selected policy and keeps synthetic IDs out of production" do
+    policy = Zakat::Policy.resolve("hanafi-monetary-v1", "1")
+    assert_equal policy, Zakat::Policy.current
+    assert_predicate policy, :supported?
+    assert_equal({ silver: BigDecimal("595") }, policy.weights)
+    assert_equal :no_debts, policy.debt_treatment
+    assert_nil Zakat::Policy.resolve("hanafi-monetary-v1", "2")
     assert_nil Zakat::Policy.resolve("synthetic-cash-v1", "1")
   end
 

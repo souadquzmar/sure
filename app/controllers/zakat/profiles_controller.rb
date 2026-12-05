@@ -7,6 +7,10 @@ class Zakat::ProfilesController < Zakat::BaseController
     @revision = profile&.input_revision || 0
     @settings = profile&.date_inputs&.find_by(as_of: @date) || Zakat::DateInput.new(as_of: @date,
       currency: (@date == Date.current ? profile&.reporting_currency : nil) || Current.family.currency)
+    policy = Zakat::Policy.current
+    if policy && [ @settings.policy_id, @settings.rule_version ] != [ policy.id, policy.version ]
+      @settings.inventory_complete = nil
+    end
   end
 
   def update

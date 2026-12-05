@@ -21,6 +21,9 @@ class Zakat::InputWriter
     write do |profile|
       policy = Zakat::Policy.current
       input = profile.date_inputs.find_or_initialize_by(as_of: @as_of)
+      if policy && [ input.policy_id, input.rule_version ] != [ policy.id, policy.version ] && !attributes.key?(:inventory_complete)
+        attributes[:inventory_complete] = nil
+      end
       input.update!(attributes.merge(confirmed_at: @observed_at, policy_id: policy&.id, rule_version: policy&.version))
       profile.reporting_currency = input.currency if @as_of == Date.current || profile.reporting_currency.nil?
     end
@@ -51,6 +54,7 @@ class Zakat::InputWriter
     attributes = checked_attributes(attributes, DEBT_FIELDS)
     write do |profile|
       policy = Zakat::Policy.current
+      policy = nil unless policy&.debt_treatment == :confirmed_principal
       input = profile.debt_inputs.find_or_initialize_by(account: account, as_of: @as_of)
       input.update!(attributes.merge(currency: account.currency, confirmed_at: @observed_at,
         policy_id: policy&.id, rule_version: policy&.version))

@@ -215,8 +215,9 @@ class Zakat::AssessmentReader
       basis = @policy&.nisab_basis || :silver
       metals = basis == :lower_of_both ? %i[gold silver] : [ basis ]
       quotes = metals.filter_map do |metal|
-        price = input&.public_send("#{metal}_price_per_gram")
-        next unless price
+        price = Contract.decimal(input&.public_send("#{metal}_price_per_gram"))
+        source = input&.public_send("#{metal}_quote_source").presence
+        next unless price&.positive? && source
 
         currency = input.public_send("#{metal}_quote_currency")
         quoted_on = input.public_send("#{metal}_quote_on")
@@ -224,7 +225,7 @@ class Zakat::AssessmentReader
         usable = quoted_on == date && fx.validation == :valid
         Contract::MetalQuote.new(metal:, price_per_gram: price, currency:, quoted_on:,
           normalized_price_per_gram: (@fx.convert(price, fx) if usable), fx:,
-          evidence: confirmation(input, reference: input.public_send("#{metal}_quote_source")),
+          evidence: confirmation(input, reference: source),
           data_state: usable ? :usable : :stale)
       end.freeze
       matches_policy = !@policy || [ input&.policy_id, input&.rule_version ] == [ @policy.id, @policy.version ]

@@ -44,3 +44,10 @@
 - **UNVERIFIED**: all new and existing automated suites, browser behavior, migration apply/rollback, generated-schema comparison and CI. No RED/GREEN results recorded.
 - Static audit: the working changes match the approved manifest, the four new tables leave existing schema text intact, and the English and Arabic locale keys and interpolations match.
 - Next task: the testing team applies the migration in a disposable test database and runs the focused checks in [verification.md](verification.md), followed by the existing full gates at the authorized candidate revision.
+
+## Monetary policy activation
+
+- Registered the team-approved `hanafi-monetary-v1` policy for the limited cash preview. Dates saved before activation require confirmation under the active policy on both endpoints.
+- Added production-policy coverage for exact silver Nisab, complete cash estimates, final half-up rounding, old settings, unsupported debt, and missing quote sources. Policy-specific synthetic tests remain available for isolated rule cases.
+- **UNVERIFIED**: automated feature and regression suites remain deferred. Test cases were written before activation code. RED and GREEN execution remain unobserved.
+- Next task: run the focused Zakat checks and full verification at the authorized candidate revision. [Verification handoff](verification.md)

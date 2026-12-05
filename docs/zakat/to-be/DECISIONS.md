@@ -1,6 +1,6 @@
 # 11 — Decisions, policy evidence and approval record
 
-As of 2026-12-05 Asia/Hebron. **Only Hanafi-only methodology is approved by the user's instruction.** All implementation below is proposed or blocked; no specialist/team approval, person name, date or policy identifier has been fabricated. Research is a review input, not a fatwa. R01–R12 refer to unified requirements appendix; religious sections refer to [research](../research/zakat_hanafi_en.md).
+The tables below record the original planning status. The [team approval for `hanafi-monetary-v1`](#hanafi-monetary-v1-team-approval) records the later decision for the limited cash preview. R01–R12 refer to the unified requirements appendix. [Supplied Hanafi research](../research/zakat_hanafi_en.md)
 
 | ID / status | Concrete proposal / alternatives | Required approver and evidence | Worked example / consequence |
 | --- | --- | --- | --- |
@@ -27,8 +27,21 @@ As of 2026-12-05 Asia/Hebron. **Only Hanafi-only methodology is approved by the 
 
 ## Required policy approval record
 
-Before supported behavior is coded, P2 records a dated human decision per applicable item: decision ID, exact chosen option, policy ID/version, source URL + section, approved scope/exclusions, numeric worked examples with independently checked expected values, approver identity/role, approval date and limits. Fill only from explicit team approval. Suggested runtime policy ID `hanafi-monetary-v1` is reserved, **not active or approved**; `synthetic-cash-v1` is test-only.
+Record the decision, policy ID and version, source sections, examples, scope, approval date and authorizing role from explicit team approval. `synthetic-cash-v1` is a test fixture.
 
 Rounding example needing approval: net10000.20 ×0.025 =250.005; approved currency/mode may display250.01 or250.00. Preserve exact250.005 internally until agreed display boundary; do not let Money formatting silently choose the religious/payment policy.
 
-Every start/end quote, ownership/capacity/continuity fact needs date/source provenance; user confirmations are facts, not substitutes for approval of a ruling. Unresolved cases remain `needs_review`/unsupported. A-02/A-04/A-05 and privacy/base/contract/ownership gates cannot close through elapsed time, document generation or a school label. STOP after this plan for approval.
+Each endpoint needs dated provenance for the quote, ownership, eligibility and Hawl continuity. Unresolved material cases produce `needs_review`.
+
+## `hanafi-monetary-v1` team approval
+
+On 2026-12-05 in Asia/Hebron, the requester authorized `hanafi-monetary-v1`, version `1`, on behalf of the hackathon team in **Finalize and Activate Hanafi Monetary Zakat Policy**. The approval covers the limited Hanafi cash assessment described here.
+
+| Decision | Approved behavior |
+| --- | --- |
+| A-01 and A-03 | Aggregate confirmed beneficial cash ownership across supported accounts, apply confirmed joint shares, remove attributable entrusted and remaining prohibited amounts, and exclude confirmed personal-use, operating and rental asset values held for those purposes. Retained qualifying income is included through the closing cash balance. Material unsupported assets require review. |
+| A-02 | Use 595 grams of pure silver, at each endpoint’s positive exact-date price with explicit source and currency. Require Nisab at both endpoints and a confirmed 354- or 355-day lunar period. Temporary dips preserve the Hawl when qualifying wealth continues. Confirmed complete depletion interrupts it. The user confirms a new period when wealth next reaches Nisab. |
+| A-02 and A-05 | Apply exactly 2.5% to the qualifying net monetary base once the period conditions are met. Use exact-date stored FX for currency conversion, unrounded BigDecimal arithmetic and currency-precision half-up rounding at display. |
+| A-04 | Enable cash estimates when no unresolved material liability or essential-needs exclusion affects the base. Automatic debt and essential-needs deductions require separate approval and applicable evidence. Standard Sure goal allocations remain in cash. |
+
+At a hypothetical quote of 10 USD per gram, Nisab is 5,950 USD. Qualifying cash of 5,950 USD meets that threshold and at 2.5% gives 148.75 USD. Qualifying cash of 12,000 USD gives 300 USD. An exact result of 250.005 USD displays as 250.01 USD. See the supplied research for the treatment of [cash](../research/zakat_hanafi_en.md#1-cash--bank-accounts), [Nisab and Hawl](../research/zakat_hanafi_en.md#2-nisab--hawl), [asset purpose](../research/zakat_hanafi_en.md#4-properties--vehicles), [newly acquired wealth](../research/zakat_hanafi_en.md#5-newly-acquired-wealth-new-income), and [debts](../research/zakat_hanafi_en.md#6-debts--loans-liabilities--receivables).
