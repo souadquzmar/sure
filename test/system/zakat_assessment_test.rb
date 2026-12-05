@@ -18,15 +18,29 @@ class ZakatAssessmentTest < ApplicationSystemTestCase
     visit zakat_assessment_path(date: @date)
     click_link "Assessment settings"
 
+    quote_source = "Synthetic system test quote"
     fill_in "Price per gram", with: "10"
     fill_in "Quote currency code", with: "USD"
-    find("input[name='zakat[silver_quote_on]']").set(@date.to_s)
-    fill_in "Quote source", with: "Synthetic system test quote"
+    fill_in "Quote date", with: @date
+    assert_field "Quote date", with: @date.iso8601
+    fill_in "Quote source", with: quote_source
     click_button "Save dated confirmation"
 
     assert_current_path zakat_assessment_path(date: @date)
-    assert_text "5,950.00"
+    assert_text "Dated confirmation saved."
+    assert_text "Valuation date #{I18n.l(@date, format: :long)}"
+    quote = Zakat::Profile.find_by!(user: @user).date_inputs.find_by!(as_of: @date)
+    assert_equal [ @date, "USD", BigDecimal("10"), quote_source ],
+      [ quote.silver_quote_on, quote.silver_quote_currency, quote.silver_price_per_gram, quote.silver_quote_source ]
+    assert_equal [ "hanafi-monetary-v1", "1" ], [ quote.policy_id, quote.rule_version ]
+    assert_no_text quote_source
+    assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "$5,950.00", exact_text: true
+    assert_selector :xpath, "//dt[.='Start-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
+    assert_selector :xpath, "//dt[.='Estimated Zakat']/following-sibling::dd", text: "Unavailable", exact_text: true
     assert_text "Needs review"
+
+    visit zakat_assessment_path(date: @date - 1)
+    assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
   end
 
   test "the native sync toast refreshes the selected historical assessment" do

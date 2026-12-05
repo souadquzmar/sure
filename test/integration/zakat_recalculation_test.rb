@@ -18,9 +18,11 @@ class ZakatRecalculationTest < ActionDispatch::IntegrationTest
   test "backdated create, edit, date move, and delete refresh the same historical assessment" do
     assert_estimate 300
     post transactions_path, params: { entry: { account_id: @account.id, name: "Historical expense", date: (@date - 1).to_s,
-      amount: "2000", currency: "USD", entryable_type: "Transaction" } }
-    assert_response :redirect
+      amount: "2000", currency: "USD", nature: "outflow", entryable_type: "Transaction",
+      entryable_attributes: { category_id: "" } } }
+    assert_redirected_to account_path(@account)
     expense = @account.entries.find_by!(name: "Historical expense")
+    assert_equal BigDecimal("2000"), expense.amount
 
     get zakat_assessment_path(date: @date)
     assert_select "[role=status]", text: /updating financial history/i
@@ -50,15 +52,26 @@ class ZakatRecalculationTest < ActionDispatch::IntegrationTest
   end
 
   test "a native CSV import changes history after its family and account jobs" do
-    import = TransactionImport.create!(family: @user.family, account: @account, date_col_label: "date", amount_col_label: "amount",
-      name_col_label: "name", date_format: "%Y-%m-%d", amount_type_strategy: "signed_amount", signage_convention: "inflows_negative",
+    assert_estimate 300
+    import = TransactionImport.create!(family: @user.family, account: @account,
       raw_file_str: "date,amount,name\n#{@date - 3},1500,Imported historical expense\n")
+    patch import_configuration_path(import), params: { import: {
+      date_col_label: "date", amount_col_label: "amount", name_col_label: "name", date_format: "%Y-%m-%d",
+      amount_type_strategy: "signed_amount", signage_convention: "inflows_negative"
+    } }
+    assert_redirected_to import_clean_path(import)
+    assert_predicate import.reload, :publishable?
 
-    ImportJob.perform_now(import)
-    assert_predicate import.reload, :complete?
-    assert_equal @date - 3, import.entries.sole.date
+    perform_enqueued_jobs(only: ImportJob) do
+      post publish_import_path(import)
+      assert_redirected_to import_path(import)
+    end
+    assert import.reload.complete?, import.error
+    entry = import.entries.sole
+    assert_equal [ @account.id, @date - 3, BigDecimal("1500"), "USD" ], [ entry.account_id, entry.date, entry.amount, entry.currency ]
     perform_native_sync(@user.family)
     perform_native_sync(@account)
+    assert_equal BigDecimal("10500"), @account.balances.find_by!(date: @date, currency: "USD").end_cash_balance
     assert_estimate "262.50"
   end
 
