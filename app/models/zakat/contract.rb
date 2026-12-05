@@ -18,7 +18,11 @@ module Zakat::Contract
   FxEvidence = Data.define(:kind, :rate, :quoted_on, :requested_on, :from, :to, :row_id, :source, :validation)
   Item = Data.define(:source_key, :component_key, :source_type, :as_of, :source_observed_on, :source_updated_at,
     :source_amount, :original_currency, :normalized_amount, :ownership_share, :confirmed_owned_exclusions,
-    :normalized_owned_exclusions, :classification, :purpose, :ownership_state, :fx, :evidence, :data_state, :issues)
+    :normalized_owned_exclusions, :classification, :purpose, :ownership_state, :fx, :evidence, :data_state, :issues, :valuation) do
+    def initialize(valuation: {}, **attributes)
+      super(**attributes, valuation: valuation)
+    end
+  end
   Liability = Data.define(:source_key, :obligation_key, :as_of, :currency, :ownership_share, :remaining_principal,
     :remaining_attributable_principal, :confirmed_eligible_amount, :normalized_eligible_amount, :policy_id,
     :rule_version, :payment_links, :fx, :evidence, :data_state, :issues)

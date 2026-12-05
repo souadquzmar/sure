@@ -1,35 +1,38 @@
 <%# locals: (assessment:) %>
-<section aria-labelledby="zakat-breakdown" class="space-y-3">
+<section class="space-y-4" aria-labelledby="zakat-breakdown">
   <h2 id="zakat-breakdown" class="text-lg font-semibold text-primary"><%= t("zakat.dashboard.breakdown") %></h2>
-  <% if assessment.rows.empty? %>
-    <%= render DS::Alert.new(message: t("zakat.dashboard.no_accounts"), variant: :info) %>
-  <% else %>
-    <% if assessment.result.supported_subtotal.nil? %>
-      <p class="text-sm text-secondary"><%= t("zakat.dashboard.no_supported_cash") %></p>
+  <% if assessment.rows.empty? %><%= render DS::Alert.new(message: t("zakat.dashboard.no_accounts"), variant: :info) %><% end %>
+  <% assessment.categories.each do |category, rows| %>
+    <%= render DS::Disclosure.new(title: t("zakat.experience.categories.#{category}"), align: :left, open: true) do %>
+      <%= render DS::Card.new do %>
+        <p class="mb-3 text-lg font-semibold tabular-nums text-primary privacy-sensitive"><%= assessment.format_money(assessment.category_total(rows)) %></p>
+        <%= render partial: "asset_row", collection: rows, as: :row, locals: { assessment: assessment } %>
+      <% end %>
     <% end %>
-    <%= render DS::Table.new(rows: assessment.rows, label: t("zakat.dashboard.breakdown")) do |table| %>
-      <% table.with_column(t("zakat.dashboard.account")) do |row| %>
-        <div class="font-medium text-primary"><%= assessment.account_name(row) %></div>
-        <div class="text-xs text-secondary"><%= t("zakat.components.#{row.component_key}") %></div>
-      <% end %>
-      <% table.with_column(t("zakat.dashboard.closing_balance"), numeric: true, class: "privacy-sensitive") do |row| %>
-        <%= assessment.format_money(row.source_amount, row.original_currency) %>
-      <% end %>
-      <% table.with_column(t("zakat.fields.ownership_share"), numeric: true, class: "privacy-sensitive") do |row| %>
-        <%= row.ownership_share ? number_to_percentage(row.ownership_share * 100, precision: 6, strip_insignificant_zeros: true) : t("zakat.dashboard.unavailable") %>
-      <% end %>
-      <% table.with_column(t("zakat.dashboard.contribution"), numeric: true, class: "privacy-sensitive") do |row| %>
-        <%= assessment.format_money(row.included_amount) %>
-      <% end %>
-      <% table.with_column(t("zakat.dashboard.treatment")) do |row| %>
-        <%= render DS::Pill.new(label: t("zakat.treatments.#{row.treatment}"), tone: row.treatment == :review ? :amber : :gray) %>
-        <% row.reason_codes.each do |reason| %>
-          <p class="mt-1 text-xs text-secondary"><%= t("zakat.reasons.#{reason}") %></p>
+  <% end %>
+  <% if assessment.debt_rows.any? %>
+    <%= render DS::Disclosure.new(title: t("zakat.experience.eligible_deductions"), align: :left) do %>
+      <%= render partial: "asset_row", collection: assessment.debt_rows, as: :row, locals: { assessment: assessment } %>
+    <% end %>
+  <% end %>
+  <% if assessment.review_rows.any? %>
+    <%= render DS::Disclosure.new(title: t("zakat.experience.review_count", count: assessment.review_rows.size), align: :left) do %>
+      <p class="p-3 text-sm text-secondary"><%= t("zakat.experience.omitted_help") %></p>
+      <ul class="divide-y divide-primary">
+        <% assessment.review_rows.each do |row| %>
+          <li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+            <span class="font-medium text-primary"><%= assessment.account_name(row) %> · <%= t("zakat.components.#{row.component_key}") %></span>
+            <%= render DS::Link.new(text: t("zakat.experience.review"), href: zakat_setup_path(date: row.as_of, step: row.component_key == "debt" ? "debts" : "assets"), variant: :secondary) unless Current.user.guest? %>
+          </li>
         <% end %>
-        <% if row.fx.validation == :valid && row.fx.kind == :stored %>
-          <p class="mt-1 text-xs text-secondary"><%= t("zakat.dashboard.fx_date", date: l(row.fx.quoted_on, format: :long)) %></p>
-        <% end %>
-      <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+  <% if assessment.excluded_rows.any? %>
+    <%= render DS::Disclosure.new(title: t("zakat.experience.excluded_title", count: assessment.excluded_rows.size), align: :left) do %>
+      <ul class="space-y-3 p-3 text-sm text-secondary">
+        <% assessment.excluded_rows.each do |row| %><li><span class="font-medium text-primary"><%= assessment.account_name(row) %></span> · <%= t("zakat.reasons.#{row.reason_codes.first}") %></li><% end %>
+      </ul>
     <% end %>
   <% end %>
 </section>

@@ -32,6 +32,10 @@ class Zakat::DebtInput < ApplicationRecord
       return unless remaining_attributable_principal
 
       balance = account.balances.find_by(date: as_of, currency: account.currency)
+      if !balance && policy_id == Zakat::Policy.practical.id
+        balance = Zakat::BalanceObservation.new.call(account:, on: as_of,
+          balances: account.balances.where(currency: account.currency, date: (as_of - 31)..as_of).to_a)
+      end
       valid = balance && currency == balance.currency && ownership_share &&
         remaining_attributable_principal <= balance.end_balance * ownership_share
       errors.add(:remaining_attributable_principal, :invalid) unless valid

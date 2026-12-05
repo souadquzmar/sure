@@ -1,0 +1,18 @@
+<%# locals: (metal:, assessment:) %>
+<%= styled_form_with model: metal, scope: :zakat, url: metal.persisted? ? zakat_metal_input_path(metal) : zakat_metal_inputs_path, class: "space-y-4", html: { autocomplete: "off" } do |form| %>
+  <%= form.date_field :as_of, label: t("zakat.experience.holding_from"), value: metal.as_of || assessment.result.assessment_date, max: Date.current, required: true %>
+  <%= form.hidden_field :revision, value: assessment.result.input_revision %>
+  <%= form.hidden_field :currency, value: metal.currency || assessment.result.currency %>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <%= form.text_field :name, label: t("zakat.experience.metal_name"), maxlength: 100, required: true %>
+    <%= form.select :account_id, assessment.metal_account_choices, label: t("zakat.experience.replaces_account") %>
+    <%= form.date_field :disposed_on, label: t("zakat.experience.disposed_on"), max: Date.current %>
+    <%= form.select :metal, [[t("zakat.experience.metals.gold"), "gold"], [t("zakat.experience.metals.silver"), "silver"]], label: t("zakat.experience.metal_type") %>
+    <%= form.number_field :grams, label: t("zakat.experience.grams"), min: 0, step: "0.000001" %>
+    <%= form.number_field :purity, label: t("zakat.experience.purity"), min: 0, max: 1, step: "0.00000001", help_text: t("zakat.experience.purity_help") %>
+    <%= form.number_field :ownership_share, label: t("zakat.fields.ownership_share"), min: 0, max: 1, step: "0.00000001", required: true %>
+    <%= form.number_field :resale_value, label: t("zakat.experience.resale_value"), min: 0, step: "0.0001" %>
+    <%= form.text_field :reference, label: t("zakat.experience.valuation_reference"), maxlength: 255 %>
+  </div>
+  <%= form.submit t("zakat.experience.add_metal") %>
+<% end %>

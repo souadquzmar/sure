@@ -1,0 +1,154 @@
+en:
+  zakat:
+    status:
+      projected: Annual projection — Hawl not established
+    reasons:
+      qualifying_asset_included: Included under the selected Hanafi asset rule.
+      ownership_assumed: This projection assumes this personally assigned account is beneficially yours; confirm your share.
+      balance_estimated: Uses a preceding closing observation; its actual date is shown.
+      source_estimated: Uses native materialized history with estimated provenance.
+      fx_estimated: Uses the latest stored preceding exchange rate within seven days.
+      ratio_estimated: Uses your documented estimated qualifying asset ratio.
+      metal_estimated: Uses weight and purity to estimate the metal's scrap value, excluding gemstones.
+      metal_details_needed: Add metal weight and purity, or a dated eligible resale value.
+      accessibility_unknown: Confirm whether you can access this retirement wealth.
+      principal_window_estimated: Estimated from native contractual principal installments within one lunar year, capped at the observed debt. Interest is excluded.
+      price_estimated: Uses the latest reliable preceding market quote within seven days; its actual date is shown.
+    experience:
+      intro: Understand your expected Hanafi Zakat using the financial records you already keep in Sure.
+      method: Hanafi · 595g silver Nisab · 2.5% per lunar year
+      get_started: Get started
+      review_setup: Review setup
+      add_details: Add details
+      expected: Expected Zakat
+      annual_projection: Expected annual Zakat · conditional projection
+      confidence:
+        complete: Complete assessment
+        partial: Estimated assessment
+        blocked: Additional information needed
+      complete_help: Based on the confirmed inventory, qualifying Hawl and dated valuations. Review the calculation before paying.
+      estimate_help: A projection from known qualifying wealth, conditional on personal eligibility, Nisab and a qualifying lunar year. Missing assets or deductions can change this amount; this is not a confirmed amount due.
+      gross_eligible: Known qualifying assets
+      eligible_deductions: Verified eligible deductions
+      net_zakatable: Known net qualifying wealth
+      needs_information: Let's complete your wealth picture
+      needs_information_help: Review ownership and asset details so Sure can calculate a useful estimate from your records.
+      review_assets: Review detected assets
+      assumptions_title: What this estimate assumes
+      assumptions:
+        ownership: Personally assigned cash accounts are provisionally treated as yours. Confirm beneficial ownership, entrusted funds and prohibited interest; visibility alone does not establish ownership.
+        partial_inventory: Only the qualifying amounts shown below are included. Assets needing review are listed separately and have not been treated as zero.
+        debts: Unverified debt principal has not been deducted. Confirm qualifying debts and immediate unpaid obligations to refine the estimate.
+        history: Your completed Hawl and personal eligibility are not fully established. This is a conditional annual projection, not a confirmed religious obligation.
+        pricing: A dated silver quote is still needed to check Nisab. The projected rate assumes the threshold is met; no market price has been invented.
+        dates: Some balances, source histories or currency rates use clearly dated estimates. Review the observation dates in each asset's details.
+        metals: Some metals use weight × purity × dated pure-metal price as a scrap-value estimate. Gemstones are excluded; unusual alloys need separate review.
+        ratios: Some investments use your justified estimated qualifying proportion. No universal investment percentage is applied.
+        principal: Some loan deductions use the native repayment schedule's near-term principal. This assumes scheduled installments remain unpaid; confirm against your lender's statement.
+        policy: Older settings need confirmation under the active Hanafi policy before an estimate can be displayed.
+      resolve: Refine this estimate
+      nisab_hawl: Nisab and your lunar year
+      hawl_status: Hawl status
+      next_date: Lunar anniversary
+      threshold_help: Nisab is 595 times the dated price of one gram of pure silver. Equality qualifies. The threshold is never subtracted from your wealth.
+      metals:
+        gold: Gold
+        silver: Silver
+      per_gram: /g
+      prices_pending: Dated market prices are being requested or pricing is not configured. Known financial amounts remain visible. You can refresh or add an optional manual quote in Assessment settings.
+      refresh_prices: Refresh metal prices
+      confirm_hawl: Review Hawl
+      categories:
+        cash: Cash and savings
+        metals: Gold and silver
+        investments: Investments
+        crypto: Cryptocurrency
+        trade: Trade assets
+        other: Other qualifying wealth
+      review_count:
+        one: One item needs your review
+        other: "%{count} items need your review"
+      omitted_help: These potentially qualifying amounts are not included in the projection. They remain unknown, and resolving them may change the result.
+      review: Review
+      excluded_title:
+        one: Excluded assets · 1
+        other: Excluded assets · %{count}
+      observed_on: Source observation date
+      quote_provenance: "Market or valuation quote dated %{date}. Source: %{source}."
+      metal_measurements: "%{grams} grams; purity %{purity}."
+      ownership_assumed: Assumed 100% for this projection
+      fx: "%{from} → %{to} at %{rate}, quote dated %{date}."
+      ratio: "Qualifying proportion %{ratio}. Basis: %{source}."
+      valuation_methods:
+        resale: Dated confirmed eligible resale value; excludes non-qualifying gemstones and other personal components.
+        pure_content: Estimated scrap value = metal weight × purity × dated price per gram. No separate account valuation is added.
+      monthly_title: Your last 12 month-end snapshots
+      monthly_help: Each month is a separate annual projection, not an extra payment. Never add the twelve amounts together. Historical prices and FX use that month's date or a disclosed preceding quote. Open a month to review its assets and changes.
+      show_monthly: View monthly estimates
+      wealth_at_month: "Qualifying wealth: %{amount}"
+      nisab_at_month: "Nisab: %{amount}"
+      month_missing: More dated records are needed for this month. Select it to review the missing details.
+      how_calculated: How your estimate is calculated
+      formula: Net qualifying wealth = qualifying assets − eligible deductions. For an eligible completed Hawl, expected Zakat = net qualifying wealth × 0.025.
+      projection_formula: When the Hawl or inventory is incomplete, the same rate produces only a conditional annual projection on the known subset. Below a known Nisab, the projection is zero.
+      scope: Common monetary assets, qualifying metals, trade goods and substantiated investment proportions are supported. Agriculture, livestock, unusual tokens and unresolved alloys need separate rules and are not assessed at the generic 2.5% rate.
+      freshness: "Financial records last updated:"
+      setup_title: Set up your Zakat estimate
+      setup_help: Save each step and return whenever you like. Sure prefills detected records; review the facts before confirming them.
+      steps:
+        preferences: Preferences
+        assets: Assets and ownership
+        metals: Gold and silver
+        debts: Eligible debts
+        hawl: Nisab and Hawl
+        review: Review estimate
+      save_continue: Save and continue
+      finish: Finish setup
+      metal_help: Add metals not already represented by a Sure account. For an existing jewelry account, confirm its eligible value or weight in Assets and ownership instead. Weight and purity describe holdings from this assessment date until removed; resale quotes apply only on their own date.
+      metal_name: Name of holding
+      holding_from: Holding or relevant inventory date
+      disposed_on: Sold or no longer owned from (optional)
+      no_existing_account: Additional holding, not in a Sure account
+      replaces_account: Replace this account valuation to prevent double counting
+      metal_type: Metal
+      grams: Metal weight in grams, excluding gemstones
+      purity: Purity as a fraction
+      purity_help: For 18 karat gold enter 0.75; 22 karat is 0.91666667. Alloys of 50% or less need an independent eligible resale valuation and review.
+      resale_value: Optional dated eligible resale value
+      valuation_reference: Source of eligible valuation or collectible principal
+      add_metal: Save metal holding
+      remove_metal: Remove holding
+      debt_help: Deduct qualifying unpaid short-term principal, immediate essential obligations, or up to one lunar year's qualifying principal installments. Exclude interest, already-paid debts, duplicate balances and speculative future bills. Unverified deductions remain out of the projection.
+      review_help: Review the assumptions and known amounts. Completing setup saves your progress; it does not turn an estimated result into a confirmed obligation.
+      bulk_help: Review all suggested classifications together, then save once. Personally assigned accounts suggest full ownership; shared accounts still need your decision. Property and vehicle use is never assumed. Use asset details only for missing metal, investment, accessibility or receivable facts.
+      classification: Zakat treatment
+      add_other_asset: Add trade goods, a receivable or another asset to Sure
+      facts_from: These ownership and classification facts have applied since
+      confirm_start: I also confirm personal eligibility and these inventory answers on the Hawl start date
+      common_crypto: Holdings consist only of accessible BTC, ETH, SOL, USDC or USDT
+      fact_period: Ownership and purpose apply
+      continuing_facts: From this date until I change them
+      only_this_date: Only on this assessment date
+      asset_details: Additional asset details and exclusions
+      accessible: Is qualifying wealth accessible to you?
+      qualifying_ratio: Qualifying investment proportion (0 to 1)
+      ratio_source: Dated company or fund composition source
+      ratio_estimated: Is this investment proportion estimated?
+      collectible: Is this an outstanding collectible receivable?
+      use_account_value: Account value is a confirmed eligible metal resale value
+      hawl_help: Confirm when your qualifying wealth first reached Nisab and whether it was completely depleted afterward. Civil Hijri anniversaries are suggestions; local moon-sighting dates can differ. Leave dates blank for a conditional projection. Historical endpoints need their own inventory confirmations.
+      first_record: Sure has records beginning %{date}. This does not prove when you first reached Nisab. A suggested start appears only when a dated cached silver quote supports that snapshot.
+      classifications:
+        unknown: Needs classification
+        monetary_cash: Cash and savings
+        precious_metal: Gold or silver
+        personal_asset: Personal residence, vehicle or belongings
+        rental_asset: Rental asset not held for resale
+        operating_asset: Operating machinery or business equipment
+        trade_asset: Goods or property acquired for resale
+        trading_share: Investments acquired for trading
+        long_term_share: Long-term equity investment
+        fund: Fund or ETF qualifying assets
+        pension: Retirement qualifying assets
+        crypto: Common monetary or tradable crypto
+        receivable: Collectible money lent or receivable

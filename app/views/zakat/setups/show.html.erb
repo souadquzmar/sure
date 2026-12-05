@@ -1,0 +1,70 @@
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
+  <%= render DS::Link.new(text: t("zakat.dashboard.title"), href: zakat_assessment_path(date: @date), variant: :secondary, icon: "arrow-left") %>
+  <header class="space-y-2">
+    <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.experience.setup_title") %></h1>
+    <p class="text-sm text-secondary"><%= t("zakat.experience.setup_help") %></p>
+  </header>
+  <nav class="flex flex-wrap gap-2" aria-label="<%= t("zakat.experience.setup_title") %>">
+    <% Zakat::SetupsController::STEPS.each_with_index do |step, index| %>
+      <%= link_to "#{index + 1}. #{t("zakat.experience.steps.#{step}")}", zakat_setup_path(date: @date, step: step), class: "rounded-lg px-3 py-2 text-sm text-primary hover:bg-surface", aria: { current: ("step" if step == @step) } %>
+    <% end %>
+  </nav>
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <h2 class="text-lg font-semibold text-primary"><%= t("zakat.experience.steps.#{@step}") %></h2>
+    <% if @step == "metals" %>
+      <p class="text-sm text-secondary"><%= t("zakat.experience.metal_help") %></p>
+      <%= render "zakat/metal_inputs/form", metal: @metal, assessment: @assessment %>
+      <% @assessment.metal_inputs.each do |metal| %>
+        <%= render DS::Disclosure.new(title: metal.name, align: :left) do %>
+          <%= render "zakat/metal_inputs/form", metal: metal, assessment: @assessment %>
+        <% end %>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-primary py-3">
+          <p class="text-sm text-primary"><%= metal.name %> · <%= t("zakat.experience.metals.#{metal.metal}") %></p>
+          <%= render DS::Button.new(text: t("zakat.experience.remove_metal"), href: zakat_metal_input_path(metal), method: :delete, params: { zakat: { as_of: @date.iso8601, revision: @revision.to_s } }, variant: :secondary) %>
+        </div>
+      <% end %>
+    <% elsif @step == "debts" %>
+      <p class="text-sm text-secondary"><%= t("zakat.experience.debt_help") %></p>
+      <% @assessment.reviewable_accounts.select { |account| @assessment.debt?(account) }.each do |account| %>
+        <%= render DS::Disclosure.new(title: account.name, align: :left) do %>
+          <%= render "zakat/debt_inputs/form", account: account, annotation: @assessment.annotation(account), assessment: @assessment %>
+        <% end %>
+      <% end %>
+    <% elsif @step == "review" %>
+      <p class="text-sm text-secondary"><%= t("zakat.experience.review_help") %></p>
+      <% if @assessment.result.estimated_amount %><p class="text-3xl font-semibold text-primary privacy-sensitive"><%= @assessment.format_money(@assessment.result.estimated_amount) %></p><% end %>
+      <ul class="list-disc space-y-2 ps-5 text-sm text-secondary"><% @assessment.assumption_keys.each do |key| %><li><%= t("zakat.experience.assumptions.#{key}") %></li><% end %></ul>
+    <% end %>
+    <%= styled_form_with url: zakat_setup_path(date: @date, step: @step), scope: :zakat, method: :patch, class: "space-y-4", html: { autocomplete: "off" } do |form| %>
+      <%= form.hidden_field :revision, value: @revision %>
+      <% if @step == "preferences" %>
+        <p class="text-sm text-secondary"><%= t("zakat.experience.method") %> · <%= l(@date, format: :long) %></p>
+        <%= form.select :currency, Money::Currency.all_instances.map { |currency| [currency.iso_code, currency.iso_code] }, { selected: @settings.currency }, label: t("zakat.fields.currency") %>
+        <%= form.select :capacity_status, Zakat::Contract::CAPACITY.map { |value| [t("zakat.capacity.#{value}"), value] }, { selected: @settings.capacity_status }, label: t("zakat.fields.capacity_status") %>
+      <% elsif @step == "assets" %>
+        <p class="text-sm text-secondary"><%= t("zakat.experience.bulk_help") %></p>
+        <%= render DS::Link.new(text: t("zakat.experience.add_other_asset"), href: new_other_asset_path, variant: :secondary, icon: "plus", frame: :modal) %>
+        <%= form.date_field :facts_from, label: t("zakat.experience.facts_from"), value: @date, max: @date, required: true %>
+        <% @assessment.setup_rows.each do |row| %>
+          <%= render "account_review", row: row, assessment: @assessment %>
+        <% end %>
+      <% elsif @step == "hawl" %>
+        <p class="text-sm text-secondary"><%= t("zakat.experience.hawl_help") %></p>
+        <% if @suggestion.first_record_on %><p class="text-sm text-secondary"><%= t("zakat.experience.first_record", date: l(@suggestion.first_record_on, format: :long)) %></p><% end %>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <%= form.hidden_field :currency, value: @settings.currency %>
+          <%= form.hidden_field :capacity_status, value: @settings.capacity_status %>
+          <%= form.date_field :hawl_start_on, label: t("zakat.fields.hawl_start_on"), value: @settings.hawl_start_on || @suggestion.start_on, max: @date %>
+          <%= form.date_field :lunar_anniversary_on, label: t("zakat.fields.lunar_anniversary_on"), value: @settings.lunar_anniversary_on || @suggestion.anniversary_on %>
+          <%= form.select :continuity_status, Zakat::Contract::CONTINUITY.map { |value| [t("zakat.continuity.#{value}"), value] }, { selected: @settings.continuity_status }, label: t("zakat.fields.continuity_status") %>
+          <% choices = [[t("zakat.forms.unknown"), ""], [t("zakat.forms.yes"), true], [t("zakat.forms.no"), false]] %>
+          <%= form.select :inventory_complete, choices, { selected: @settings.inventory_complete }, label: t("zakat.fields.inventory_complete") %>
+          <%= form.select :no_other_qualifying_debts, choices, { selected: @settings.no_other_qualifying_debts }, label: t("zakat.fields.no_other_qualifying_debts") %>
+          <%= form.select :confirm_start, [[t("zakat.forms.no"), "0"], [t("zakat.forms.yes"), "1"]], label: t("zakat.experience.confirm_start") %>
+        </div>
+      <% end %>
+      <%= form.submit t(@step == "review" ? "zakat.experience.finish" : "zakat.experience.save_continue") %>
+    <% end %>
+  <% end %>
+</div>

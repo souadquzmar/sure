@@ -1,3 +1,5 @@
+require "ostruct"
+
 class Zakat::Presenter
   attr_reader :input, :result
 
@@ -9,6 +11,7 @@ class Zakat::Presenter
     @accounts = user.accessible_accounts.historical.order(:name, :id).index_by(&:id)
     @asset_inputs = metadata(@profile&.asset_inputs)
     @debt_inputs = metadata(@profile&.debt_inputs)
+    @metals = @profile ? @profile.metal_inputs.where(account_id: [ nil, *@accounts.keys ]).index_by { |metal| "metal:#{metal.id}" } : {}
   end
 
   def changed?
@@ -28,7 +31,7 @@ class Zakat::Presenter
   end
 
   def account_name(row)
-    @accounts.fetch(row.source_key).name
+    @metals[row.source_key]&.name || @accounts.fetch(row.source_key).name
   end
 
   def reviewable_accounts
@@ -68,7 +71,7 @@ class Zakat::Presenter
   end
 
   def format_money(amount, currency = result.currency)
-    return I18n.t("zakat.dashboard.unavailable") if amount.nil? || !Zakat::Contract.currency?(currency)
+    return I18n.t("zakat.experience.add_details") if amount.nil? || !Zakat::Contract.currency?(currency)
 
     money = Money.new(amount, currency)
     return money.format(precision: [ amount.scale, money.currency.default_precision ].max) unless input.policy
@@ -78,7 +81,136 @@ class Zakat::Presenter
     Money.new(rounded, currency).format(precision: precision)
   end
 
+  def onboarding?
+    !@profile || @profile.setup_step < 6
+  end
+
+  def resume_step
+    %w[preferences assets metals debts hawl review][[ @profile&.setup_step || 0, 5 ].min]
+  end
+
+  def categories
+    rows.select { |row| row.treatment == :included && row.component_key != "debt" }.group_by do |row|
+      category_for(row)
+    end
+  end
+
+  def category_total(rows)
+    rows.filter_map(&:included_amount).sum(Zakat::Contract::ZERO)
+  end
+
+  def excluded_rows
+    rows.select { |row| row.treatment == :excluded }
+  end
+
+  def review_rows
+    rows.select { |row| row.treatment == :review }
+  end
+
+  def debt_rows
+    rows.select { |row| row.component_key == "debt" && row.treatment == :included }
+  end
+
+  def assumption_keys
+    codes = result.reason_codes
+    keys = []
+    keys << :ownership if codes.include?(:ownership_assumed)
+    keys << :partial_inventory if review_rows.any? || codes.include?(:historical_coverage_missing)
+    keys << :debts if review_rows.any? { |row| row.component_key == "debt" } || !input.liability_inventory_confirmed
+    keys << :history if codes.intersect?(%i[hawl_unknown capacity_unknown historical_coverage_missing])
+    keys << :pricing if codes.include?(:threshold_missing)
+    keys << :dates if codes.intersect?(%i[balance_estimated source_estimated fx_estimated price_estimated])
+    keys << :principal if codes.include?(:principal_window_estimated)
+    keys << :metals if codes.include?(:metal_estimated)
+    keys << :ratios if codes.include?(:ratio_estimated)
+    keys << :policy if codes.include?(:policy_unapproved)
+    keys
+  end
+
+  def quotes
+    input.threshold_facts.find { |fact| fact.as_of == result.assessment_date }&.quotes || []
+  end
+
+  def financial_updated_at
+    input.items.filter_map(&:source_updated_at).max
+  end
+
+  def source_date(row)
+    input.items.find { |item| item.source_key == row.source_key && item.component_key == row.component_key }&.source_observed_on || row.as_of
+  end
+
+  def setup_rows
+    annotations = @profile ? @profile.asset_inputs.where(account_id: @accounts.keys, as_of: ..input.assessment_date)
+      .where("as_of = ? OR applies_forward = TRUE", input.assessment_date).order(:as_of).group_by { |entry| [ entry.account_id, entry.component_key ] } : {}
+    @accounts.values.select(&:asset?).flat_map do |account|
+      components = [ Zakat::AssetInput.component_for(account) ]
+      components << "holdings" if account.accountable_type == "Investment"
+      components.map do |component|
+        annotation = annotations[[ account.id, component ]]&.last
+        annotation ||= Zakat::AssetInput.new(component_key: component, classification: suggested_classification(account, component),
+          ownership_status: account.owner_id == @user.id ? "confirmed" : "unknown", applies_forward: true,
+          entrusted_amount: 0, prohibited_remaining_amount: 0, other_approved_exclusion_amount: 0)
+        { account:, component:, annotation:, key: "#{account.id}:#{component}" }
+      end
+    end
+  end
+
+  def classification_choices
+    %w[unknown monetary_cash precious_metal personal_asset rental_asset operating_asset trade_asset trading_share long_term_share fund pension crypto receivable]
+      .map { |value| [ I18n.t("zakat.experience.classifications.#{value}"), value ] }
+  end
+
+  def valuation_for(row)
+    input.items.find { |item| item.source_key == row.source_key && item.component_key == row.component_key }&.valuation || {}
+  end
+
+  def valuation_fields(annotation)
+    OpenStruct.new(annotation.valuation)
+  end
+
+  def qualifying_percentage(row)
+    value = Zakat::Contract.decimal(valuation_for(row)[:qualifying_ratio])
+    value * 100 if value
+  end
+
+  def monthly_chart_max(points)
+    [ points.filter_map { |point| point.result.estimated_amount }.max || 1, 1 ].max
+  end
+
+  def metal_inputs
+    @metals.values
+  end
+
+  def metal_account_choices
+    [ [ I18n.t("zakat.experience.no_existing_account"), "" ] ] +
+      @accounts.values.select { |account| account.accountable_type == "OtherAsset" }.map { |account| [ account.name, account.id ] }
+  end
+
+  def next_date
+    input.eligibility.lunar_anniversary
+  end
+
   private
+    def category_for(row)
+      return :cash if row.component_key == "cash"
+
+      case row.classification
+      when "precious_metal" then :metals
+      when "trading_share", "long_term_share", "fund", "pension" then :investments
+      when "crypto" then :crypto
+      when "trade_asset" then :trade
+      else :other
+      end
+    end
+
+    def suggested_classification(account, component)
+      return "monetary_cash" if component == "cash"
+      return "precious_metal" if account.name.match?(/gold|silver|jewel|bullion|ذهب|فضة/i)
+      return "crypto" if account.accountable_type == "Crypto"
+
+      "unknown"
+    end
+
     def metadata(relation)
       return {} unless relation
 

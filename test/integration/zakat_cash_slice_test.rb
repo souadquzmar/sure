@@ -99,7 +99,7 @@ class ZakatCashSliceTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "dd", text: /\$300\.00/
-    assert_select "td", text: /Zakat test cash/
+    assert_select "summary", text: /Zakat test cash/
     assert_equal BigDecimal("12000"), @account.balances.find_by!(date: @date, currency: "USD").end_cash_balance
   end
 end

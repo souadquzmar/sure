@@ -1,0 +1,12 @@
+<%# locals: (points:, assessment:) %>
+<div class="space-y-3" role="figure" aria-label="<%= t("zakat.experience.monthly_title") %>">
+  <% points.each do |point| %>
+    <div class="grid gap-2 border-b border-primary py-3 sm:grid-cols-3">
+      <%= link_to l(point.date, format: :long), zakat_assessment_path(date: point.date, monthly: 1), class: "text-sm font-medium text-primary underline" %>
+      <% if point.result.estimated_amount %>
+        <div class="space-y-1"><p class="text-sm text-primary privacy-sensitive"><%= assessment.format_money(point.result.estimated_amount) %></p><meter class="w-full" min="0" max="<%= assessment.monthly_chart_max(points) %>" value="<%= point.result.estimated_amount %>"><%= assessment.format_money(point.result.estimated_amount) %></meter></div>
+        <p class="text-xs text-secondary"><%= t("zakat.experience.wealth_at_month", amount: assessment.format_money(point.result.net_zakatable)) %><% if point.result.nisab %> · <%= t("zakat.experience.nisab_at_month", amount: assessment.format_money(point.result.nisab)) %><% end %> · <%= t("zakat.experience.confidence.#{point.result.completeness}") %></p>
+      <% else %><p class="text-sm text-secondary sm:col-span-2"><%= t("zakat.experience.month_missing") %></p><% end %>
+    </div>
+  <% end %>
+</div>

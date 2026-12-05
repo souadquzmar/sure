@@ -1,8 +1,9 @@
 class Zakat::FxReader
-  def initialize(dates:, target:)
+  def initialize(dates:, target:, allow_preceding: false)
     @target = target
     @rates = ExchangeRate.where(date: dates, to_currency: target).index_by { |rate| [ rate.from_currency, rate.date ] }
     @unavailable = {}
+    @allow_preceding = allow_preceding
   end
 
   def call(from:, on:)
@@ -33,6 +34,9 @@ class Zakat::FxReader
         newer = scope.where("date > ?", on).order(:date).first unless older
         if older || newer
           row = older || newer
+          if @allow_preceding && older && row.date >= on - 7 && Zakat::Contract.decimal(row.rate)&.positive?
+            return evidence(from, on, :valid, rate: row.rate, quoted_on: row.date, row_id: row.id, source: "exchange_rates:#{row.id}")
+          end
           evidence(from, on, older ? :stale : :future, quoted_on: row.date, row_id: row.id, source: "exchange_rates:#{row.id}")
         else
           evidence(from, on, :missing)

@@ -4,6 +4,8 @@ class Zakat::Engine
   ONE = Contract::ONE
 
   def call(input)
+    return Zakat::PracticalEngine.new.call(input) if input.policy_id == "hanafi-practical-v2"
+
     policy = input.policy
     policy = nil unless policy&.supported? && [ policy.id, policy.version ] == [ input.policy_id, input.rule_version ]
     ending = summarize(input.items, input.liabilities, input.assessment_date, input.currency, policy)
@@ -121,13 +123,17 @@ class Zakat::Engine
       eligible = Contract.decimal(debt.confirmed_eligible_amount)
       normalized = Contract.decimal(debt.normalized_eligible_amount)
       rate = validated_rate(debt.fx, debt.as_of, debt.currency, currency)
-      evidence = debt.evidence.any? { |fact| fact.kind == :user_confirmation && fact.effective_on == debt.as_of && fact.reference.present? }
+      evidence = debt_evidence_valid?(debt)
       valid = evidence && principal && principal >= ZERO && share&.between?(ZERO, ONE) &&
         attributable&.between?(ZERO, principal * share) && eligible&.between?(ZERO, attributable) &&
         rate && normalized == eligible * rate
       return [ :review, nil, [ :debt_unverified ] ] unless valid
 
       [ :included, normalized, [] ]
+    end
+
+    def debt_evidence_valid?(debt)
+      debt.evidence.any? { |fact| fact.kind == :user_confirmation && fact.effective_on == debt.as_of && fact.reference.present? }
     end
 
     def asset_row(item, treatment, amount, reasons)

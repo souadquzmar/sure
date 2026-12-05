@@ -52,8 +52,8 @@ en:
       exclusions_help: "Enter amounts attributable to your share in %{currency}. Enter zero for each exclusion that does not apply. Leave unknown amounts blank."
       debt_help: "Enter substantiated outstanding principal for your share in %{currency} and a short reference. Debt deductions require an approved treatment."
       unknown: Unknown
-      yes: "Yes"
-      no: "No"
+      "yes": "Yes"
+      "no": "No"
     fields:
       as_of: Assessment date
       currency: Reporting currency code

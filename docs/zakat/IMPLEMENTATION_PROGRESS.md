@@ -1,5 +1,17 @@
 # Zakat implementation progress
 
+## Practical product upgrade — 2026-12-05 (working tree)
+
+- Starting revision: `761f6a49c`, clean `feature/zakat`. No commits, pushes, migrations, service starts or full regression run.
+- Added `hanafi-practical-v2` alongside unchanged v1 defaults. The practical engine reuses strict decimal classification/deduction primitives and returns conditional annual projections on known qualifying wealth while retaining unresolved rows.
+- Added server-side MetalpriceAPI integration, dated currency-per-gram conversion, bounded network retries, cached failures, rate-limit cooldown and preceding-quote fallback. `METALPRICE_API_KEY` is required for automatic quotes; no live credential was used.
+- Added practical native balance/FX reading, explicit continuing ownership/classification facts, grouped revision-locked writes, optional metal inventory, six setup steps, category breakdowns and twelve independent month-end projections.
+- New additive migration: `20261205030000_extend_zakat_practical_inputs.rb`. **NOT APPLIED.** Schema snapshot is provisional pending generated PostgreSQL comparison.
+- Observed database-free RED → GREEN: projections/categories (12 tests, 41 assertions), metal prices (6/29), metal valuation (3/7), civil Hijri anniversaries (2/2), observation selection (3/5). All passed individually in Ruby 3.4.13/Bundler 2.6.7 inside existing `sure-zakat-baseline-20261205`.
+- Focused Ruby lint: 36 files, no offenses. ERB lint: changed LF templates processed without offenses; pre-existing CRLF templates caused BetterHtml tokenizer exceptions, so the directory gate is not green.
+- **UNVERIFIED:** Rails integration/model/system tests, migration/schema roundtrip, browser layout, real application records and CI. The container's configured disposable database `sure_zakat_baseline_unit_20261205` is unreachable (`db` DNS does not resolve). No environment setup was attempted.
+- In progress: validation and duplicate-valuation audit, principal-window support, Arabic localization, synthetic rendered demo, focused regression handoff and final preservation audit.
+
 ## Phase 1 — Foundation
 
 - Added the four private input tables, exact-date models, typed v1 contract, and revision-checked metadata writer.

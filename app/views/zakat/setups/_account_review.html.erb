@@ -1,0 +1,34 @@
+<%# locals: (row:, assessment:) %>
+<% account, annotation, component = row.values_at(:account, :annotation, :component) %>
+<%= fields_for "zakat[accounts][#{row[:key]}]", annotation, builder: StyledFormBuilder do |fields| %>
+  <fieldset class="space-y-3 border-t border-primary py-4">
+    <legend class="font-medium text-primary"><%= account.name %> · <%= t("zakat.components.#{component}") %></legend>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <%= fields.select :classification, assessment.classification_choices, label: t("zakat.experience.classification") %>
+      <%= fields.select :ownership_status, Zakat::Contract::OWNERSHIP.map { |value| [t("zakat.ownership.#{value}"), value] }, label: t("zakat.fields.ownership_status") %>
+      <%= fields.number_field :ownership_share, label: t("zakat.fields.ownership_share"), min: 0, max: 1, step: "0.00000001", help_text: t("zakat.forms.share_help") %>
+      <%= fields.select :applies_forward, [[t("zakat.experience.continuing_facts"), true], [t("zakat.experience.only_this_date"), false]], label: t("zakat.experience.fact_period") %>
+    </div>
+    <%= render DS::Disclosure.new(title: t("zakat.experience.asset_details"), align: :left) do %>
+      <div class="grid gap-3 p-3 sm:grid-cols-2">
+        <% if component == "cash" %>
+          <%= fields.number_field :entrusted_amount, label: t("zakat.fields.entrusted_amount"), min: 0, step: "0.0001" %>
+          <%= fields.number_field :prohibited_remaining_amount, label: t("zakat.fields.prohibited_remaining_amount"), min: 0, step: "0.0001" %>
+        <% end %>
+        <%= fields.fields_for :valuation, assessment.valuation_fields(annotation) do |details| %>
+          <%= details.select :accessible, [[t("zakat.forms.unknown"), ""], [t("zakat.forms.yes"), "true"], [t("zakat.forms.no"), "false"]], label: t("zakat.experience.accessible") %>
+          <%= details.number_field :qualifying_ratio, label: t("zakat.experience.qualifying_ratio"), min: 0, max: 1, step: "0.00000001" %>
+          <%= details.text_field :ratio_source, label: t("zakat.experience.ratio_source"), maxlength: 255 %>
+          <%= details.select :ratio_estimated, [[t("zakat.forms.yes"), "true"], [t("zakat.forms.no"), "false"]], label: t("zakat.experience.ratio_estimated") %>
+          <%= details.select :collectible, [[t("zakat.forms.unknown"), ""], [t("zakat.forms.yes"), "true"], [t("zakat.forms.no"), "false"]], label: t("zakat.experience.collectible") %>
+          <%= details.select :common_crypto, [[t("zakat.forms.unknown"), ""], [t("zakat.forms.yes"), "true"], [t("zakat.forms.no"), "false"]], label: t("zakat.experience.common_crypto") %>
+          <%= details.text_field :reference, label: t("zakat.experience.valuation_reference"), maxlength: 255 %>
+          <%= details.select :metal, [[t("zakat.forms.unknown"), ""], [t("zakat.experience.metals.gold"), "gold"], [t("zakat.experience.metals.silver"), "silver"]], label: t("zakat.experience.metal_type") %>
+          <%= details.select :use_account_value, [[t("zakat.forms.no"), "false"], [t("zakat.forms.yes"), "true"]], label: t("zakat.experience.use_account_value") %>
+          <%= details.number_field :grams, label: t("zakat.experience.grams"), min: 0, step: "0.000001" %>
+          <%= details.number_field :purity, label: t("zakat.experience.purity"), min: 0, max: 1, step: "0.00000001" %>
+        <% end %>
+      </div>
+    <% end %>
+  </fieldset>
+<% end %>

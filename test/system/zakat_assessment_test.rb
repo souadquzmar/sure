@@ -35,12 +35,15 @@ class ZakatAssessmentTest < ApplicationSystemTestCase
     assert_equal [ "hanafi-monetary-v1", "1" ], [ quote.policy_id, quote.rule_version ]
     assert_no_text quote_source
     assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "$5,950.00", exact_text: true
-    assert_selector :xpath, "//dt[.='Start-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
-    assert_selector :xpath, "//dt[.='Estimated Zakat']/following-sibling::dd", text: "Unavailable", exact_text: true
-    assert_text :visible, /needs review/i
+    assert_no_selector :xpath, "//dt[.='Start-date threshold']/following-sibling::dd"
+    assert_selector "[data-testid='zakat-expected']", text: "$300.00", exact_text: true
+    assert_text :visible, /conditional projection/i
+    assert_text :visible, /ownership/i
+    assert_no_text "Unavailable"
 
     visit zakat_assessment_path(date: @date - 1)
-    assert_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd", text: "Unavailable", exact_text: true
+    assert_no_selector :xpath, "//dt[.='Assessment-date threshold']/following-sibling::dd"
+    assert_no_text "$5,950.00"
   end
 
   test "the native sync toast refreshes the selected historical assessment" do
@@ -61,5 +64,24 @@ class ZakatAssessmentTest < ApplicationSystemTestCase
     page.execute_script("Turbo.renderStreamMessage(arguments[0])", broadcast)
     assert_text "10,000.00"
     assert_current_path zakat_assessment_path(date: @date)
+  end
+
+  test "guided setup confirms detected accounts together and the estimate fits a narrow viewport" do
+    sign_in @user
+    visit zakat_setup_path(date: @date, step: "assets")
+    select "Cash and savings", from: "Zakat treatment"
+    select "Entirely mine", from: "Beneficial ownership"
+    click_button "Save and continue"
+
+    assert_current_path zakat_setup_path(date: @date, step: "metals")
+    input = Zakat::Profile.find_by!(user: @user).asset_inputs.sole
+    assert_equal [ @account.id, "monetary_cash", BigDecimal("1"), true ],
+      [ input.account_id, input.classification, input.ownership_share, input.applies_forward ]
+    page.current_window.resize_to(390, 844)
+    visit zakat_assessment_path(date: @date)
+    assert_selector "[data-testid='zakat-expected']", text: "$300.00"
+    assert page.evaluate_script("(() => { const el = document.querySelector('[data-testid=zakat-dashboard]'); return el.scrollWidth <= el.clientWidth; })()")
+    assert_no_selector "[data-testid='zakat-dashboard'] table"
+    assert_no_text "Unavailable"
   end
 end

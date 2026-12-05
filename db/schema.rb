@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3173,6 +3173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
   end
 
   create_table "zakat_asset_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "applies_forward", default: false, null: false
     t.uuid "account_id", null: false
     t.date "as_of", null: false
     t.string "classification", default: "unknown", null: false
@@ -3187,11 +3188,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
     t.decimal "prohibited_remaining_amount", precision: 19, scale: 4
     t.string "purpose", default: "unknown", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "valuation", default: {}, null: false
     t.uuid "zakat_profile_id", null: false
     t.index ["account_id"], name: "index_zakat_asset_inputs_on_account_id"
     t.index ["zakat_profile_id", "account_id", "component_key", "as_of"], name: "idx_zakat_assets_profile_source_date", unique: true
     t.check_constraint "classification IN ('monetary_cash', 'personal_asset', 'rental_asset', 'operating_asset', 'precious_metal', 'trade_asset', 'trading_share', 'long_term_share', 'receivable', 'crypto', 'fund', 'pension', 'bond', 'sukuk', 'agriculture', 'livestock', 'unknown')", name: "zakat_asset_inputs_classification_allowed"
-    t.check_constraint "component_key IN ('cash', 'asset_value')", name: "zakat_asset_inputs_component_key_allowed"
+    t.check_constraint "component_key IN ('cash', 'asset_value', 'holdings')", name: "zakat_asset_inputs_component_key_allowed"
     t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_asset_inputs_currency_iso"
     t.check_constraint "entrusted_amount IS NULL OR (entrusted_amount::text NOT IN ('NaN', 'Infinity', '-Infinity') AND entrusted_amount >= 0)", name: "zakat_asset_inputs_entrusted_amount_valid"
     t.check_constraint "other_approved_exclusion_amount IS NULL OR (other_approved_exclusion_amount::text NOT IN ('NaN', 'Infinity', '-Infinity') AND other_approved_exclusion_amount >= 0)", name: "zakat_asset_inputs_other_approved_exclusion_amount_valid"
@@ -3260,6 +3262,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
     t.check_constraint "remaining_attributable_principal IS NULL OR (remaining_attributable_principal::text NOT IN ('NaN', 'Infinity', '-Infinity') AND remaining_attributable_principal >= 0)", name: "zakat_debt_inputs_remaining_attributable_principal_valid"
   end
 
+  create_table "zakat_metal_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id"
+    t.date "as_of", null: false
+    t.datetime "confirmed_at", null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.date "disposed_on"
+    t.decimal "grams", precision: 19, scale: 6
+    t.string "metal", null: false
+    t.string "name", null: false
+    t.decimal "ownership_share", precision: 9, scale: 8, null: false
+    t.decimal "purity", precision: 9, scale: 8
+    t.string "reference"
+    t.decimal "resale_value", precision: 19, scale: 4
+    t.datetime "updated_at", null: false
+    t.uuid "zakat_profile_id", null: false
+    t.index ["account_id"], name: "index_zakat_metal_inputs_on_account_id"
+    t.index ["zakat_profile_id", "account_id"], name: "idx_zakat_metals_profile_account", unique: true, where: "(account_id IS NOT NULL)"
+    t.index ["zakat_profile_id"], name: "index_zakat_metal_inputs_on_zakat_profile_id"
+    t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_metal_inputs_currency"
+    t.check_constraint "grams IS NULL OR (grams::text NOT IN ('NaN', 'Infinity', '-Infinity') AND grams >= 0)", name: "zakat_metal_inputs_grams_valid"
+    t.check_constraint "metal IN ('gold', 'silver')", name: "zakat_metal_inputs_metal"
+    t.check_constraint "disposed_on IS NULL OR disposed_on >= as_of", name: "zakat_metal_inputs_period"
+    t.check_constraint "ownership_share IS NULL OR (ownership_share::text NOT IN ('NaN', 'Infinity', '-Infinity') AND ownership_share >= 0 AND ownership_share <= 1)", name: "zakat_metal_inputs_ownership_share_valid"
+    t.check_constraint "purity IS NULL OR (purity::text NOT IN ('NaN', 'Infinity', '-Infinity') AND purity >= 0 AND purity <= 1)", name: "zakat_metal_inputs_purity_valid"
+    t.check_constraint "resale_value IS NULL OR (resale_value::text NOT IN ('NaN', 'Infinity', '-Infinity') AND resale_value >= 0)", name: "zakat_metal_inputs_resale_value_valid"
+  end
+
   create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "input_revision", default: 0, null: false
@@ -3269,6 +3299,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
     t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
+    t.integer "setup_step", default: 0, null: false
+    t.check_constraint "setup_step BETWEEN 0 AND 6", name: "zakat_profiles_setup_step"
     t.check_constraint "reporting_currency IS NULL OR reporting_currency ~ '^[A-Z]{3}$'", name: "zakat_profiles_reporting_currency_iso"
     t.check_constraint "input_revision >= 0", name: "zakat_profiles_revision"
   end
@@ -3491,5 +3523,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
   add_foreign_key "zakat_date_inputs", "zakat_profiles", on_delete: :cascade
   add_foreign_key "zakat_debt_inputs", "accounts", on_delete: :cascade
   add_foreign_key "zakat_debt_inputs", "zakat_profiles", on_delete: :cascade
+  add_foreign_key "zakat_metal_inputs", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_metal_inputs", "zakat_profiles", on_delete: :cascade
   add_foreign_key "zakat_profiles", "users", on_delete: :cascade
 end

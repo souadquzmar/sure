@@ -41,9 +41,17 @@ class Zakat::BaseController < ApplicationController
 
       input = params.expect(zakat: allowed)
       @date = assessment_date(input.fetch(:as_of))
-      writer = Zakat::InputWriter.new(user: Current.user, as_of: @date, revision: input.fetch(:revision))
+      writer = Zakat::InputWriter.new(user: Current.user, as_of: @date, revision: input.fetch(:revision), policy: input_policy)
       yield writer, input.except(:as_of, :revision)
-      redirect_to zakat_assessment_path(date: @date), notice: t("zakat.forms.saved"), status: :see_other
+      redirect_to input_destination, notice: t("zakat.forms.saved"), status: :see_other
+    end
+
+    def input_destination
+      zakat_assessment_path(date: @date)
+    end
+
+    def input_policy
+      Zakat::Policy.current
     end
 
     def stale_revision

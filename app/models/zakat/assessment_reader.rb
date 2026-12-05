@@ -29,20 +29,21 @@ class Zakat::AssessmentReader
       @date_inputs = @profile&.date_inputs
       requested = date_input(@requested_date)
       anniversary = requested&.lunar_anniversary_on
-      assessment_date = anniversary ? [ @requested_date, anniversary ].min : @requested_date
+      assessment_date = effective_assessment_date(requested)
       ending = assessment_date == @requested_date ? requested : date_input(assessment_date)
       start_date = requested&.hawl_start_on
       starting = date_input(start_date)
       dates = [ assessment_date, start_date ].compact.uniq
-      @currency = ending&.currency || @user.family.currency
-      @policy = Zakat::Policy.resolve(ending&.policy_id, ending&.rule_version)
+      @currency = currency_for(ending)
+      @policy = policy_for(ending)
 
       before = fingerprint(dates)
-      @quality = Zakat::SourceQuality.new(accounts: @accounts, dates: dates, observed_at: @observed_at)
-      @fx = Zakat::FxReader.new(dates: dates, target: @currency)
+      @quality = source_quality(dates)
+      @fx = fx_reader(dates)
       @balances = Balance.where(account_id: @ids, date: dates).index_by { |balance| [ balance.account_id, balance.date, balance.currency ] }
       @assets = @profile ? @profile.asset_inputs.where(account_id: @ids, as_of: dates).index_by { |item| [ item.account_id, item.as_of ] } : {}
       @debts = @profile ? @profile.debt_inputs.where(account_id: @ids, as_of: dates).index_by { |item| [ item.account_id, item.as_of ] } : {}
+      prepare_sources(dates)
 
       start_snapshot = snapshot(start_date, starting) if starting
       end_snapshot = snapshot(assessment_date, ending)
@@ -62,13 +63,37 @@ class Zakat::AssessmentReader
       state = sync_state(sync_evidence, coherent, before)
 
       input = Contract::AssessmentInput.new(contract_version: Contract::VERSION, requested_date: @requested_date, assessment_date:,
-        observed_at: @observed_at.to_time.getutc, timezone: @zone.tzinfo.identifier, currency: @currency, policy_id: ending&.policy_id,
-        rule_version: ending&.rule_version, policy: @policy, eligibility:, threshold_facts: coherent ? thresholds : [].freeze,
+        observed_at: @observed_at.to_time.getutc, timezone: @zone.tzinfo.identifier, currency: @currency, policy_id: @policy&.id || ending&.policy_id,
+        rule_version: @policy&.version || ending&.rule_version, policy: @policy, eligibility:, threshold_facts: coherent ? thresholds : [].freeze,
         items: coherent ? end_snapshot.items : [].freeze, liabilities: coherent ? end_snapshot.liabilities : [].freeze,
         liability_inventory_confirmed: ending&.no_other_qualifying_debts,
         history: coherent ? history : history.with(start_snapshot: nil), sync_state: state, warnings: [].freeze,
         input_revision: @revision)
       Contract.freeze_snapshot(input)
+    end
+
+    def policy_for(input)
+      Zakat::Policy.resolve(input&.policy_id, input&.rule_version)
+    end
+
+    def effective_assessment_date(settings)
+      anniversary = settings&.lunar_anniversary_on
+      anniversary ? [ @requested_date, anniversary ].min : @requested_date
+    end
+
+    def currency_for(settings)
+      settings&.currency || @user.family.currency
+    end
+
+    def source_quality(dates)
+      Zakat::SourceQuality.new(accounts: @accounts, dates:, observed_at: @observed_at)
+    end
+
+    def fx_reader(dates)
+      Zakat::FxReader.new(dates:, target: @currency)
+    end
+
+    def prepare_sources(dates)
     end
 
     def date_input(date)
@@ -80,13 +105,21 @@ class Zakat::AssessmentReader
     end
 
     def fingerprint(dates)
-      balances = Balance.where(account_id: @ids, date: dates)
+      balances = fingerprint_balances(dates)
       entries = Entry.where(account_id: @ids, date: ..dates.max)
       holdings = Holding.where(account_id: @ids, date: ..dates.max)
-      rates = ExchangeRate.where(date: dates, to_currency: @currency)
+      rates = fingerprint_rates(dates)
       syncs = Sync.where(syncable_type: "Account", syncable_id: @ids)
       Digest::SHA256.hexdigest([ current_revision, accounts_scope.order(:id).pluck(:id, :updated_at, :status),
         *[ balances, entries, holdings, rates, syncs ].map { |scope| [ scope.count, scope.maximum(:updated_at) ] } ].to_json)
+    end
+
+    def fingerprint_balances(dates)
+      Balance.where(account_id: @ids, date: dates)
+    end
+
+    def fingerprint_rates(dates)
+      ExchangeRate.where(date: dates, to_currency: @currency)
     end
 
     def sync_state(evidence, coherent, fingerprint)
