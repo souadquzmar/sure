@@ -15,15 +15,20 @@
   </div>
   <p class="text-sm text-secondary"><%= t("zakat.forms.hawl_help") %></p>
 
-  <fieldset class="space-y-2">
-    <legend class="font-medium text-primary"><%= t("zakat.forms.silver_quote") %></legend>
-    <p class="text-sm text-secondary"><%= t("zakat.forms.quote_help") %></p>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <%= form.number_field :silver_price_per_gram, label: t("zakat.fields.silver_price_per_gram"), step: "any", min: 0 %>
-      <%= form.text_field :silver_quote_currency, label: t("zakat.fields.silver_quote_currency"), maxlength: 3 %>
-      <%= form.date_field :silver_quote_on, label: t("zakat.fields.silver_quote_on"), max: date %>
-      <%= form.text_field :silver_quote_source, label: t("zakat.fields.silver_quote_source"), maxlength: 255 %>
-    </div>
-  </fieldset>
+  <section id="zakat-metal-quotes" class="space-y-4" aria-labelledby="zakat-metal-quotes-heading">
+    <h2 id="zakat-metal-quotes-heading" class="font-semibold text-primary"><%= t("zakat.experience.add_manual_quote") %></h2>
+    <p class="text-sm text-secondary"><%= t("zakat.experience.manual_quote_help") %></p>
+    <% %i[silver gold].each do |metal| %>
+      <fieldset class="space-y-2">
+        <legend class="font-medium text-primary"><%= t("zakat.experience.metals.#{metal}") %></legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <%= form.number_field "#{metal}_price_per_gram", label: t("zakat.fields.#{metal}_price_per_gram"), step: "any", min: 0 %>
+          <%= form.text_field "#{metal}_quote_currency", label: t("zakat.fields.#{metal}_quote_currency"), maxlength: 3 %>
+          <%= form.date_field "#{metal}_quote_on", label: t("zakat.fields.#{metal}_quote_on"), max: date %>
+          <%= form.text_field "#{metal}_quote_source", label: t("zakat.fields.#{metal}_quote_source"), maxlength: 255 %>
+        </div>
+      </fieldset>
+    <% end %>
+  </section>
   <%= render DS::Button.new(text: t("zakat.forms.save"), type: "submit") %>
 <% end %>

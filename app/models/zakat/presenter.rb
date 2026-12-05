@@ -115,7 +115,7 @@ class Zakat::Presenter
     codes = result.reason_codes
     keys = []
     keys << :ownership if codes.include?(:ownership_assumed)
-    keys << :partial_inventory if review_rows.any? || codes.include?(:historical_coverage_missing)
+    keys << :partial_inventory if review_rows.any? || input.eligibility.inventory_complete == false
     keys << :debts if review_rows.any? { |row| row.component_key == "debt" } || !input.liability_inventory_confirmed
     keys << :history if codes.intersect?(%i[hawl_unknown capacity_unknown historical_coverage_missing])
     keys << :pricing if codes.include?(:threshold_missing)
@@ -128,7 +128,16 @@ class Zakat::Presenter
   end
 
   def quotes
-    input.threshold_facts.find { |fact| fact.as_of == result.assessment_date }&.quotes || []
+    fact = input.threshold_facts.find { |entry| entry.as_of == result.assessment_date }
+    fact ? fact.quotes.select { |quote| quote.data_state == :usable } : []
+  end
+
+  def pricing_configured?
+    Provider::MetalpriceApi.new.configured?
+  end
+
+  def projection?
+    result.result_kind.in?(%i[annual_projection hawl_in_progress])
   end
 
   def financial_updated_at
@@ -136,7 +145,21 @@ class Zakat::Presenter
   end
 
   def source_date(row)
-    input.items.find { |item| item.source_key == row.source_key && item.component_key == row.component_key }&.source_observed_on || row.as_of
+    item = input.items.find { |entry| entry.source_key == row.source_key && entry.component_key == row.component_key }
+    item&.source_observed_on || row.evidence.find { |fact| fact.kind.in?(%i[ledger account_observation]) }&.effective_on
+  end
+
+  def financial_classification(row)
+    return I18n.t("zakat.components.debt") if row.component_key == "debt"
+
+    I18n.t("zakat.experience.classifications.#{row.classification}", default: :"zakat.experience.classifications.unknown")
+  end
+
+  def review_step(row)
+    return "debts" if row.component_key == "debt"
+    return "metals" if @metals.key?(row.source_key)
+
+    "assets"
   end
 
   def setup_rows

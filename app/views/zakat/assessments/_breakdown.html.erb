@@ -20,9 +20,12 @@
       <p class="p-3 text-sm text-secondary"><%= t("zakat.experience.omitted_help") %></p>
       <ul class="divide-y divide-primary">
         <% assessment.review_rows.each do |row| %>
-          <li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-            <span class="font-medium text-primary"><%= assessment.account_name(row) %> · <%= t("zakat.components.#{row.component_key}") %></span>
-            <%= render DS::Link.new(text: t("zakat.experience.review"), href: zakat_setup_path(date: row.as_of, step: row.component_key == "debt" ? "debts" : "assets"), variant: :secondary) unless Current.user.guest? %>
+          <li class="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+            <div class="min-w-0 break-words">
+              <p class="font-medium text-primary"><%= assessment.account_name(row) %> · <%= t("zakat.components.#{row.component_key}") %></p>
+              <% row.reason_codes.each do |reason| %><p class="text-secondary"><%= t("zakat.reasons.#{reason}") %></p><% end %>
+            </div>
+            <%= render DS::Link.new(text: t("zakat.experience.review"), href: zakat_setup_path(date: row.as_of, step: assessment.review_step(row)), variant: :secondary) unless Current.user.guest? %>
           </li>
         <% end %>
       </ul>

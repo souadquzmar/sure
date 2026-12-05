@@ -1,16 +1,41 @@
 # Zakat implementation progress
 
-## Practical product upgrade — 2026-12-05 (working tree)
+## Practical product upgrade — 2026-12-05
 
-- Starting revision: `761f6a49c`, clean `feature/zakat`. No commits, pushes, migrations, service starts or full regression run.
-- Added `hanafi-practical-v2` alongside unchanged v1 defaults. The practical engine reuses strict decimal classification/deduction primitives and returns conditional annual projections on known qualifying wealth while retaining unresolved rows.
-- Added server-side MetalpriceAPI integration, dated currency-per-gram conversion, bounded network retries, cached failures, rate-limit cooldown and preceding-quote fallback. `METALPRICE_API_KEY` is required for automatic quotes; no live credential was used.
-- Added practical native balance/FX reading, explicit continuing ownership/classification facts, grouped revision-locked writes, optional metal inventory, six setup steps, category breakdowns and twelve independent month-end projections.
-- New additive migration: `20261205030000_extend_zakat_practical_inputs.rb`. **NOT APPLIED.** Schema snapshot is provisional pending generated PostgreSQL comparison.
-- Observed database-free RED → GREEN: projections/categories (12 tests, 41 assertions), metal prices (6/29), metal valuation (3/7), civil Hijri anniversaries (2/2), observation selection (3/5). All passed individually in Ruby 3.4.13/Bundler 2.6.7 inside existing `sure-zakat-baseline-20261205`.
-- Focused Ruby lint: 36 files, no offenses. ERB lint: changed LF templates processed without offenses; pre-existing CRLF templates caused BetterHtml tokenizer exceptions, so the directory gate is not green.
-- **UNVERIFIED:** Rails integration/model/system tests, migration/schema roundtrip, browser layout, real application records and CI. The container's configured disposable database `sure_zakat_baseline_unit_20261205` is unreachable (`db` DNS does not resolve). No environment setup was attempted.
-- In progress: validation and duplicate-valuation audit, principal-window support, Arabic localization, synthetic rendered demo, focused regression handoff and final preservation audit.
+The handoff started at `ac11d24fb` on `feature/zakat`, with the earlier upgrade already committed and a clean worktree. This pass retains that implementation and the v1 policy. The two earlier `tmp/zakat_*` diagnostic scripts named in the handoff were absent from the checkout.
+
+The dashboard and setup use [Hanafi practical v2](policies/hanafi-practical-v2.md). Sure's dated closing records supply cash, investment cash and holdings, common accessible crypto, trade and resale property, receivables and liability ceilings. Ownership, qualifying investment proportions, eligible principal and metal details come from contextual confirmations. Personal, rental, operating and third-party property can be excluded. Supported amounts remain visible with the outstanding review items and a conditional annual projection where warranted. The twelve month-end snapshots use native synchronized history and show separately dated estimates.
+
+This pass fixed empty account review, shared quote handling for Nisab and metal inventory, the confirmed native jewelry valuation path, and partial provider refreshes. It added manual gold pricing alongside silver, clear quote dates and provenance, and localized right-to-left Zakat pages. The interface directs users to the relevant setup step for each open item.
+
+### Run locally
+
+Use the existing provisioned Dev Container from the repository root. For automatic metal quotes, set `METALPRICE_API_KEY` in the server environment or the repository's ignored `.env.local` inside the mounted workspace. The optional dated gold and silver fields are under **Assessment settings**. [Metal pricing configuration](metal-pricing.md)
+
+```powershell
+docker compose -p sure_devcontainer -f .devcontainer/docker-compose.yml up -d app
+docker compose -p sure_devcontainer -f .devcontainer/docker-compose.yml exec app bin/rails db:migrate
+docker compose -p sure_devcontainer -f .devcontainer/docker-compose.yml exec app bin/dev
+```
+
+The migration command upgrades the selected development database in place. This pass applied `20261205030000` only to disposable PostgreSQL. `bin/dev` runs Rails, Sidekiq and the stylesheet watcher. Open `http://localhost:3000`, sign in, then enable **Preview features** under **Settings → Preferences** to show Zakat in the sidebar.
+
+### Demo
+
+1. In a demo family with USD reporting currency, create a personally owned USD cash account. Set an opening balance of $10,000 dated before the previous month-end. Record a $2,000 inflow this month and wait for Sure to synchronize it.
+2. Open Zakat for the inflow date. With Hawl still unconfirmed, see the **$300.00 conditional annual projection** and $12,000 of qualifying cash. Open **Get started** to confirm the account purpose and ownership.
+3. For an offline demo only, save synthetic dated quotes of $50/g for gold and $1/g for silver in **Assessment settings**. Add 20 g of 18-karat gold in **Gold and silver**. The $750 scrap-value estimate raises the annual projection to **$318.75**. The silver Nisab is $595.
+4. Open **View monthly estimates**. The preceding month-end shows **$250.00** on $10,000. Add a $2,000 outflow dated at that month-end and let Sure synchronize. The month-end becomes **$200.00**. On the assessment date the cash-only estimate becomes **$250.00**, or **$268.75** with the demo jewelry and quote.
+
+### Verification and remaining limits
+
+- PostgreSQL 18 successfully loaded the pre-upgrade schema, applied `20261205030000`, rolled it back, and reapplied it. `db/schema.rb` uses the generated Zakat definitions. Unrelated PostgreSQL dump formatting and index ordering were kept out of the diff.
+- Rails boot and Zakat route registration succeeded in the existing Ruby 3.4.13 and Bundler 2.6.7 container. The targeted Rails gate passed with **94 tests and 541 assertions**. It covered native transaction create/edit/date-change/delete, CSV import, reconciliation, authorization and monthly recalculation.
+- Headless Chromium passed the three checked-in Zakat system tests and a separate render check with **45 assertions** total. The render check covered the desktop sidebars, monthly navigation, a 390 px dark viewport and right-to-left Arabic. The screenshots were inspected and saved under `tmp/`.
+- RuboCop reported zero offenses across 42 Ruby files. ERB lint passed all 11 Zakat templates after normalizing the local Windows checkout line endings. The Zakat templates, presenter and translations contain no `Unavailable` output.
+- Live MetalpriceAPI credentials and subscription entitlements remain unverified. The provider tests use mocked current and historical responses, including the documented numeric rate format. Financial verification used synthetic data in disposable databases. Full regression and GitHub CI are assigned to the testing partner.
+- Agriculture, livestock, unusual tokens, complex retirement contracts and unusual alloys remain outside automated calculation. Long-term investments need a sourced qualifying proportion. Missing dated prices, FX, ownership, source freshness, or eligibility can leave individual amounts in review.
+- Candidate files are the tracked changes under `app/controllers/zakat/`, `app/models/zakat/`, `app/views/zakat/`, `config/locales/views/zakat/`, `test/`, `db/schema.rb` and this progress record. `git diff --name-only` lists the exact files. The verification scripts, copied schema dump and screenshots under ignored `tmp/` are local artifacts.
 
 ## Phase 1 — Foundation
 

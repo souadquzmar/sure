@@ -3173,7 +3173,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
   end
 
   create_table "zakat_asset_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.boolean "applies_forward", default: false, null: false
     t.uuid "account_id", null: false
     t.date "as_of", null: false
     t.string "classification", default: "unknown", null: false
@@ -3188,19 +3187,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
     t.decimal "prohibited_remaining_amount", precision: 19, scale: 4
     t.string "purpose", default: "unknown", null: false
     t.datetime "updated_at", null: false
-    t.jsonb "valuation", default: {}, null: false
     t.uuid "zakat_profile_id", null: false
+    t.jsonb "valuation", default: {}, null: false
+    t.boolean "applies_forward", default: false, null: false
     t.index ["account_id"], name: "index_zakat_asset_inputs_on_account_id"
     t.index ["zakat_profile_id", "account_id", "component_key", "as_of"], name: "idx_zakat_assets_profile_source_date", unique: true
-    t.check_constraint "classification IN ('monetary_cash', 'personal_asset', 'rental_asset', 'operating_asset', 'precious_metal', 'trade_asset', 'trading_share', 'long_term_share', 'receivable', 'crypto', 'fund', 'pension', 'bond', 'sukuk', 'agriculture', 'livestock', 'unknown')", name: "zakat_asset_inputs_classification_allowed"
-    t.check_constraint "component_key IN ('cash', 'asset_value', 'holdings')", name: "zakat_asset_inputs_component_key_allowed"
-    t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_asset_inputs_currency_iso"
-    t.check_constraint "entrusted_amount IS NULL OR (entrusted_amount::text NOT IN ('NaN', 'Infinity', '-Infinity') AND entrusted_amount >= 0)", name: "zakat_asset_inputs_entrusted_amount_valid"
-    t.check_constraint "other_approved_exclusion_amount IS NULL OR (other_approved_exclusion_amount::text NOT IN ('NaN', 'Infinity', '-Infinity') AND other_approved_exclusion_amount >= 0)", name: "zakat_asset_inputs_other_approved_exclusion_amount_valid"
-    t.check_constraint "ownership_share IS NULL OR (ownership_share::text NOT IN ('NaN', 'Infinity', '-Infinity') AND ownership_share BETWEEN 0 AND 1)", name: "zakat_asset_inputs_ownership_share_valid"
-    t.check_constraint "ownership_status IN ('unknown', 'confirmed', 'third_party', 'joint_confirmed')", name: "zakat_asset_inputs_ownership_status_allowed"
-    t.check_constraint "prohibited_remaining_amount IS NULL OR (prohibited_remaining_amount::text NOT IN ('NaN', 'Infinity', '-Infinity') AND prohibited_remaining_amount >= 0)", name: "zakat_asset_inputs_prohibited_remaining_amount_valid"
-    t.check_constraint "purpose IN ('unknown', 'owned_savings', 'personal_use', 'rental', 'operating', 'trade', 'long_term_income')", name: "zakat_asset_inputs_purpose_allowed"
+    t.check_constraint "classification::text = ANY (ARRAY['monetary_cash'::character varying, 'personal_asset'::character varying, 'rental_asset'::character varying, 'operating_asset'::character varying, 'precious_metal'::character varying, 'trade_asset'::character varying, 'trading_share'::character varying, 'long_term_share'::character varying, 'receivable'::character varying, 'crypto'::character varying, 'fund'::character varying, 'pension'::character varying, 'bond'::character varying, 'sukuk'::character varying, 'agriculture'::character varying, 'livestock'::character varying, 'unknown'::character varying]::text[])", name: "zakat_asset_inputs_classification_allowed"
+    t.check_constraint "component_key::text = ANY (ARRAY['cash'::character varying, 'asset_value'::character varying, 'holdings'::character varying]::text[])", name: "zakat_asset_inputs_component_key_allowed"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_asset_inputs_currency_iso"
+    t.check_constraint "entrusted_amount IS NULL OR (entrusted_amount::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND entrusted_amount >= 0::numeric", name: "zakat_asset_inputs_entrusted_amount_valid"
+    t.check_constraint "other_approved_exclusion_amount IS NULL OR (other_approved_exclusion_amount::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND other_approved_exclusion_amount >= 0::numeric", name: "zakat_asset_inputs_other_approved_exclusion_amount_valid"
+    t.check_constraint "ownership_share IS NULL OR (ownership_share::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND ownership_share >= 0::numeric AND ownership_share <= 1::numeric", name: "zakat_asset_inputs_ownership_share_valid"
+    t.check_constraint "ownership_status::text = ANY (ARRAY['unknown'::character varying, 'confirmed'::character varying, 'third_party'::character varying, 'joint_confirmed'::character varying]::text[])", name: "zakat_asset_inputs_ownership_status_allowed"
+    t.check_constraint "prohibited_remaining_amount IS NULL OR (prohibited_remaining_amount::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND prohibited_remaining_amount >= 0::numeric", name: "zakat_asset_inputs_prohibited_remaining_amount_valid"
+    t.check_constraint "purpose::text = ANY (ARRAY['unknown'::character varying, 'owned_savings'::character varying, 'personal_use'::character varying, 'rental'::character varying, 'operating'::character varying, 'trade'::character varying, 'long_term_income'::character varying]::text[])", name: "zakat_asset_inputs_purpose_allowed"
   end
 
   create_table "zakat_date_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3227,16 +3227,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
     t.datetime "updated_at", null: false
     t.uuid "zakat_profile_id", null: false
     t.index ["zakat_profile_id", "as_of"], name: "idx_zakat_dates_profile_date", unique: true
-    t.check_constraint "capacity_status IN ('unknown', 'confirmed_eligible', 'confirmed_not_eligible')", name: "zakat_date_inputs_capacity_status_allowed"
-    t.check_constraint "continuity_status IN ('unknown', 'confirmed_no_depletion', 'confirmed_depletion')", name: "zakat_date_inputs_continuity_status_allowed"
-    t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_date_inputs_currency_iso"
-    t.check_constraint "gold_price_per_gram IS NULL OR (gold_price_per_gram::text NOT IN ('NaN', 'Infinity', '-Infinity') AND gold_price_per_gram > 0)", name: "zakat_date_inputs_gold_price_per_gram_valid"
-    t.check_constraint "num_nonnulls(gold_price_per_gram, gold_quote_on, gold_quote_currency, gold_quote_source) IN (0, 4) AND (gold_quote_on IS NULL OR gold_quote_on <= as_of)", name: "zakat_date_inputs_gold_quote"
-    t.check_constraint "gold_quote_currency IS NULL OR gold_quote_currency ~ '^[A-Z]{3}$'", name: "zakat_date_inputs_gold_quote_currency_iso"
-    t.check_constraint "(hawl_start_on IS NULL AND lunar_anniversary_on IS NULL) OR (hawl_start_on IS NOT NULL AND lunar_anniversary_on IS NOT NULL AND lunar_anniversary_on > hawl_start_on)", name: "zakat_date_inputs_hawl"
-    t.check_constraint "silver_price_per_gram IS NULL OR (silver_price_per_gram::text NOT IN ('NaN', 'Infinity', '-Infinity') AND silver_price_per_gram > 0)", name: "zakat_date_inputs_silver_price_per_gram_valid"
-    t.check_constraint "num_nonnulls(silver_price_per_gram, silver_quote_on, silver_quote_currency, silver_quote_source) IN (0, 4) AND (silver_quote_on IS NULL OR silver_quote_on <= as_of)", name: "zakat_date_inputs_silver_quote"
-    t.check_constraint "silver_quote_currency IS NULL OR silver_quote_currency ~ '^[A-Z]{3}$'", name: "zakat_date_inputs_silver_quote_currency_iso"
+    t.check_constraint "(num_nonnulls(gold_price_per_gram, gold_quote_on, gold_quote_currency, gold_quote_source) = ANY (ARRAY[0, 4])) AND (gold_quote_on IS NULL OR gold_quote_on <= as_of)", name: "zakat_date_inputs_gold_quote"
+    t.check_constraint "(num_nonnulls(silver_price_per_gram, silver_quote_on, silver_quote_currency, silver_quote_source) = ANY (ARRAY[0, 4])) AND (silver_quote_on IS NULL OR silver_quote_on <= as_of)", name: "zakat_date_inputs_silver_quote"
+    t.check_constraint "capacity_status::text = ANY (ARRAY['unknown'::character varying, 'confirmed_eligible'::character varying, 'confirmed_not_eligible'::character varying]::text[])", name: "zakat_date_inputs_capacity_status_allowed"
+    t.check_constraint "continuity_status::text = ANY (ARRAY['unknown'::character varying, 'confirmed_no_depletion'::character varying, 'confirmed_depletion'::character varying]::text[])", name: "zakat_date_inputs_continuity_status_allowed"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_date_inputs_currency_iso"
+    t.check_constraint "gold_price_per_gram IS NULL OR (gold_price_per_gram::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND gold_price_per_gram > 0::numeric", name: "zakat_date_inputs_gold_price_per_gram_valid"
+    t.check_constraint "gold_quote_currency IS NULL OR gold_quote_currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_date_inputs_gold_quote_currency_iso"
+    t.check_constraint "hawl_start_on IS NULL AND lunar_anniversary_on IS NULL OR hawl_start_on IS NOT NULL AND lunar_anniversary_on IS NOT NULL AND lunar_anniversary_on > hawl_start_on", name: "zakat_date_inputs_hawl"
+    t.check_constraint "silver_price_per_gram IS NULL OR (silver_price_per_gram::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND silver_price_per_gram > 0::numeric", name: "zakat_date_inputs_silver_price_per_gram_valid"
+    t.check_constraint "silver_quote_currency IS NULL OR silver_quote_currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_date_inputs_silver_quote_currency_iso"
   end
 
   create_table "zakat_debt_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3255,39 +3255,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
     t.uuid "zakat_profile_id", null: false
     t.index ["account_id"], name: "index_zakat_debt_inputs_on_account_id"
     t.index ["zakat_profile_id", "account_id", "as_of"], name: "idx_zakat_debts_profile_source_date", unique: true
-    t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_debt_inputs_currency_iso"
-    t.check_constraint "eligible_principal IS NULL OR (remaining_attributable_principal IS NOT NULL AND eligible_principal <= remaining_attributable_principal)", name: "zakat_debt_inputs_eligible_bound"
-    t.check_constraint "eligible_principal IS NULL OR (eligible_principal::text NOT IN ('NaN', 'Infinity', '-Infinity') AND eligible_principal >= 0)", name: "zakat_debt_inputs_eligible_principal_valid"
-    t.check_constraint "ownership_share IS NULL OR (ownership_share::text NOT IN ('NaN', 'Infinity', '-Infinity') AND ownership_share BETWEEN 0 AND 1)", name: "zakat_debt_inputs_ownership_share_valid"
-    t.check_constraint "remaining_attributable_principal IS NULL OR (remaining_attributable_principal::text NOT IN ('NaN', 'Infinity', '-Infinity') AND remaining_attributable_principal >= 0)", name: "zakat_debt_inputs_remaining_attributable_principal_valid"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_debt_inputs_currency_iso"
+    t.check_constraint "eligible_principal IS NULL OR (eligible_principal::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND eligible_principal >= 0::numeric", name: "zakat_debt_inputs_eligible_principal_valid"
+    t.check_constraint "eligible_principal IS NULL OR remaining_attributable_principal IS NOT NULL AND eligible_principal <= remaining_attributable_principal", name: "zakat_debt_inputs_eligible_bound"
+    t.check_constraint "ownership_share IS NULL OR (ownership_share::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND ownership_share >= 0::numeric AND ownership_share <= 1::numeric", name: "zakat_debt_inputs_ownership_share_valid"
+    t.check_constraint "remaining_attributable_principal IS NULL OR (remaining_attributable_principal::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND remaining_attributable_principal >= 0::numeric", name: "zakat_debt_inputs_remaining_attributable_principal_valid"
   end
 
   create_table "zakat_metal_inputs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "zakat_profile_id", null: false
     t.uuid "account_id"
+    t.string "name", null: false
+    t.string "metal", null: false
     t.date "as_of", null: false
-    t.datetime "confirmed_at", null: false
-    t.datetime "created_at", null: false
-    t.string "currency", null: false
     t.date "disposed_on"
     t.decimal "grams", precision: 19, scale: 6
-    t.string "metal", null: false
-    t.string "name", null: false
-    t.decimal "ownership_share", precision: 9, scale: 8, null: false
     t.decimal "purity", precision: 9, scale: 8
-    t.string "reference"
+    t.decimal "ownership_share", precision: 9, scale: 8, null: false
+    t.string "currency", null: false
     t.decimal "resale_value", precision: 19, scale: 4
+    t.string "reference"
+    t.datetime "confirmed_at", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.uuid "zakat_profile_id", null: false
     t.index ["account_id"], name: "index_zakat_metal_inputs_on_account_id"
     t.index ["zakat_profile_id", "account_id"], name: "idx_zakat_metals_profile_account", unique: true, where: "(account_id IS NOT NULL)"
     t.index ["zakat_profile_id"], name: "index_zakat_metal_inputs_on_zakat_profile_id"
-    t.check_constraint "currency ~ '^[A-Z]{3}$'", name: "zakat_metal_inputs_currency"
-    t.check_constraint "grams IS NULL OR (grams::text NOT IN ('NaN', 'Infinity', '-Infinity') AND grams >= 0)", name: "zakat_metal_inputs_grams_valid"
-    t.check_constraint "metal IN ('gold', 'silver')", name: "zakat_metal_inputs_metal"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_metal_inputs_currency"
     t.check_constraint "disposed_on IS NULL OR disposed_on >= as_of", name: "zakat_metal_inputs_period"
-    t.check_constraint "ownership_share IS NULL OR (ownership_share::text NOT IN ('NaN', 'Infinity', '-Infinity') AND ownership_share >= 0 AND ownership_share <= 1)", name: "zakat_metal_inputs_ownership_share_valid"
-    t.check_constraint "purity IS NULL OR (purity::text NOT IN ('NaN', 'Infinity', '-Infinity') AND purity >= 0 AND purity <= 1)", name: "zakat_metal_inputs_purity_valid"
-    t.check_constraint "resale_value IS NULL OR (resale_value::text NOT IN ('NaN', 'Infinity', '-Infinity') AND resale_value >= 0)", name: "zakat_metal_inputs_resale_value_valid"
+    t.check_constraint "grams IS NULL OR (grams::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND grams >= 0::numeric", name: "zakat_metal_inputs_grams_valid"
+    t.check_constraint "metal::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "zakat_metal_inputs_metal"
+    t.check_constraint "ownership_share IS NULL OR (ownership_share::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND ownership_share >= 0::numeric AND ownership_share <= 1::numeric", name: "zakat_metal_inputs_ownership_share_valid"
+    t.check_constraint "purity IS NULL OR (purity::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND purity >= 0::numeric AND purity <= 1::numeric", name: "zakat_metal_inputs_purity_valid"
+    t.check_constraint "resale_value IS NULL OR (resale_value::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND resale_value >= 0::numeric", name: "zakat_metal_inputs_resale_value_valid"
   end
 
   create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3298,11 +3298,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_030000) do
     t.string "rule_version"
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
-    t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
     t.integer "setup_step", default: 0, null: false
-    t.check_constraint "setup_step BETWEEN 0 AND 6", name: "zakat_profiles_setup_step"
-    t.check_constraint "reporting_currency IS NULL OR reporting_currency ~ '^[A-Z]{3}$'", name: "zakat_profiles_reporting_currency_iso"
+    t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
     t.check_constraint "input_revision >= 0", name: "zakat_profiles_revision"
+    t.check_constraint "reporting_currency IS NULL OR reporting_currency::text ~ '^[A-Z]{3}$'::text", name: "zakat_profiles_reporting_currency_iso"
+    t.check_constraint "setup_step >= 0 AND setup_step <= 6", name: "zakat_profiles_setup_step"
   end
 
   add_foreign_key "account_providers", "accounts", on_delete: :cascade

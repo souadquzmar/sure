@@ -11,7 +11,6 @@ ar:
       valuation_on: "تاريخ التقييم %{date} · عملة التقرير %{currency}"
       anniversary_on: "· موعد اكتمال الحول %{date}"
       setup_needed: أكّد إعدادات التاريخ المحدد لمراجعة الحول وحصر الأموال والسعر المرجعي.
-      unavailable: غير متاح
       supported_subtotal: المجموع الفرعي للنقد المستوفي للشروط
       eligible_deductions: الديون المؤهلة للخصم
       net_zakatable: صافي المال الزكوي
@@ -67,6 +66,10 @@ ar:
       silver_quote_currency: رمز عملة السعر
       silver_quote_on: تاريخ السعر
       silver_quote_source: مصدر السعر
+      gold_price_per_gram: سعر غرام الذهب
+      gold_quote_currency: رمز عملة سعر الذهب
+      gold_quote_on: تاريخ سعر الذهب
+      gold_quote_source: مصدر سعر الذهب
       purpose: الغرض من الأصل
       ownership_status: الملكية الفعلية
       ownership_share: حصة الملكية

@@ -2,7 +2,7 @@
   <meta name="turbo-cache-control" content="no-cache">
 <% end %>
 <% result = @assessment.result %>
-<div class="mx-auto max-w-5xl space-y-6 p-4 md:p-6" data-testid="zakat-dashboard">
+<div class="mx-auto max-w-5xl space-y-6 p-4 md:p-6" data-testid="zakat-dashboard" lang="<%= I18n.locale %>" dir="<%= I18n.locale == :ar ? "rtl" : "ltr" %>">
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div class="space-y-2">
       <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.dashboard.title") %></h1>
@@ -25,10 +25,10 @@
       </div>
       <% if result.estimated_amount %>
         <dl class="space-y-2">
-          <dt class="text-sm text-secondary"><%= t(result.result_kind == :annual_projection ? "zakat.experience.annual_projection" : "zakat.experience.expected") %></dt>
+          <dt class="text-sm text-secondary"><%= t(@assessment.projection? ? "zakat.experience.annual_projection" : "zakat.experience.expected") %></dt>
           <dd class="break-words text-4xl font-semibold tabular-nums text-primary privacy-sensitive" data-testid="zakat-expected"><%= @assessment.format_money(result.estimated_amount) %></dd>
         </dl>
-        <p class="max-w-2xl text-sm text-secondary"><%= t(result.completeness == :complete ? "zakat.experience.complete_help" : "zakat.experience.estimate_help") %></p>
+        <p class="max-w-2xl text-sm text-secondary"><%= t(@assessment.projection? ? "zakat.experience.estimate_help" : "zakat.experience.complete_help") %></p>
         <dl class="grid gap-5 border-t border-primary pt-5 sm:grid-cols-3">
           <% { gross_eligible: result.gross_eligible, eligible_deductions: result.eligible_deductions, net_zakatable: result.net_zakatable }.each do |key, amount| %>
             <% if amount %>
@@ -68,12 +68,30 @@
         <% if @assessment.next_date %><div><dt class="text-sm text-secondary"><%= t("zakat.experience.next_date") %></dt><dd class="text-primary"><%= l(@assessment.next_date, format: :long) %></dd></div><% end %>
       </dl>
       <p class="text-sm text-secondary"><%= t("zakat.experience.threshold_help") %></p>
-      <% @assessment.quotes.each do |quote| %>
-        <p class="text-sm text-secondary"><span class="font-medium text-primary"><%= t("zakat.experience.metals.#{quote.metal}") %>: <%= @assessment.format_money(quote.normalized_price_per_gram) %><%= t("zakat.experience.per_gram") %></span> · <%= l(quote.quoted_on, format: :long) %></p>
+      <% quotes = @assessment.quotes.index_by(&:metal) %>
+      <dl class="grid gap-4 sm:grid-cols-2">
+        <% %i[gold silver].each do |metal| %>
+          <div class="min-w-0">
+            <dt class="text-sm text-secondary"><%= t("zakat.experience.metals.#{metal}") %></dt>
+            <% if (quote = quotes[metal]) %>
+              <dd class="break-words text-primary"><%= @assessment.format_money(quote.normalized_price_per_gram) %><%= t("zakat.experience.per_gram") %></dd>
+              <dd class="text-xs text-secondary"><%= l(quote.quoted_on, format: :long) %> · <%= quote.evidence.first.kind == :user_confirmation ? t("zakat.experience.manual_quote") : quote.evidence.first.reference %></dd>
+            <% else %>
+              <dd class="text-sm text-secondary"><%= t("zakat.experience.quote_needed") %></dd>
+            <% end %>
+          </div>
+        <% end %>
+      </dl>
+      <% if quotes.size < 2 %>
+        <p class="text-sm text-secondary"><%= t(@assessment.pricing_configured? ? "zakat.experience.prices_pending" : "zakat.experience.prices_configuration", key: "METALPRICE_API_KEY") %></p>
       <% end %>
-      <% if @assessment.quotes.empty? %><p class="text-sm text-secondary"><%= t("zakat.experience.prices_pending") %></p><% end %>
       <div class="flex flex-wrap gap-2">
-        <%= render DS::Button.new(text: t("zakat.experience.refresh_prices"), href: refresh_prices_zakat_assessment_path(date: @date), method: :post, variant: :secondary, icon: "refresh-cw") %>
+        <% if @assessment.pricing_configured? %>
+          <%= render DS::Button.new(text: t("zakat.experience.refresh_prices"), href: refresh_prices_zakat_assessment_path(date: @date), method: :post, variant: :secondary, icon: "refresh-cw") %>
+        <% end %>
+        <% if quotes.size < 2 && !Current.user.guest? %>
+          <%= render DS::Link.new(text: t("zakat.experience.add_manual_quote"), href: edit_zakat_profile_path(date: @date, anchor: "zakat-metal-quotes"), variant: :secondary) %>
+        <% end %>
         <%= render DS::Link.new(text: t("zakat.experience.confirm_hawl"), href: zakat_setup_path(date: @date, step: "hawl"), variant: :secondary) unless Current.user.guest? %>
       </div>
     <% end %>

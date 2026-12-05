@@ -1,11 +1,12 @@
 <%# locals: (row:, assessment:) %>
-<%= render DS::Disclosure.new(title: assessment.account_name(row), align: :left) do %>
+<%= render DS::Disclosure.new(title: assessment.account_name(row), align: :left, class: "min-w-0 break-words") do %>
   <div class="space-y-3 p-3 text-sm text-secondary">
     <dl class="grid gap-3 sm:grid-cols-2">
       <div><dt><%= t("zakat.dashboard.closing_balance") %></dt><dd class="font-medium text-primary privacy-sensitive"><%= assessment.format_money(row.source_amount, row.original_currency) %></dd></div>
-      <div><dt><%= t("zakat.experience.observed_on") %></dt><dd class="text-primary"><%= l(assessment.source_date(row), format: :long) %></dd></div>
+      <% if (source_date = assessment.source_date(row)) %><div><dt><%= t("zakat.experience.observed_on") %></dt><dd class="text-primary"><%= l(source_date, format: :long) %></dd></div><% end %>
       <div><dt><%= t("zakat.fields.ownership_share") %></dt><dd class="text-primary"><%= row.ownership_share ? number_to_percentage(row.ownership_share * 100, precision: 2, strip_insignificant_zeros: true) : t("zakat.experience.ownership_assumed") %></dd></div>
       <div><dt><%= t("zakat.dashboard.contribution") %></dt><dd class="font-semibold text-primary privacy-sensitive"><%= assessment.format_money(row.included_amount) %></dd></div>
+      <div><dt><%= t("zakat.experience.classification") %></dt><dd class="text-primary"><%= assessment.financial_classification(row) %></dd></div>
     </dl>
     <% if row.fx.kind == :stored && row.fx.validation == :valid %><p><%= t("zakat.experience.fx", from: row.fx.from, to: row.fx.to, rate: row.fx.rate.to_s("F"), date: l(row.fx.quoted_on, format: :long)) %></p><% end %>
     <% row.reason_codes.each do |reason| %><p><%= t("zakat.reasons.#{reason}") %></p><% end %>

@@ -11,7 +11,6 @@ en:
       valuation_on: "Valuation date %{date} · Reporting currency %{currency}"
       anniversary_on: "· Lunar anniversary %{date}"
       setup_needed: Confirm your assessment settings for the selected date to review your Hawl, inventory, and quote.
-      unavailable: Unavailable
       supported_subtotal: Verified eligible cash subtotal
       eligible_deductions: Eligible debt deductions
       net_zakatable: Net Zakatable wealth
@@ -67,6 +66,10 @@ en:
       silver_quote_currency: Quote currency code
       silver_quote_on: Quote date
       silver_quote_source: Quote source
+      gold_price_per_gram: Gold price per gram
+      gold_quote_currency: Gold quote currency code
+      gold_quote_on: Gold quote date
+      gold_quote_source: Gold quote source
       purpose: Asset purpose
       ownership_status: Beneficial ownership
       ownership_share: Ownership share

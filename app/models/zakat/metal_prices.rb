@@ -11,24 +11,23 @@ class Zakat::MetalPrices
   def fetch(on:, currency:, refresh: false, cached_only: false)
     raise ArgumentError unless on.instance_of?(Date) && on <= Date.current && currency.to_s.match?(/\A[A-Z]{3}\z/)
 
-    key = "zakat/metals/v1/#{currency}/#{on.iso8601}"
+    key = quote_key(on, currency)
     quotes = cached_quotes(on, currency)
     return quotes if cached_only || !@provider.configured? || @cache.read("zakat/metals/cooldown")
     return quotes if @cache.read("#{key}/checked") && !refresh
-    return quotes if @cache.read("#{key}/requested")
+    return quotes unless @cache.write("#{key}/requested", true, expires_in: 30.seconds, unless_exist: true)
 
     # Failures are also cached, so refresh/navigation cannot exhaust the quota.
     @cache.write("#{key}/checked", true, expires_in: 10.minutes)
-    @cache.write("#{key}/requested", true, expires_in: 30.seconds)
     response = @provider.fetch_quotes(on:, currency:)
     if response.success?
-      quotes = response.data
-      @cache.write(key, quotes, expires_in: 400.days)
-      actual_date = quotes.values.first.quoted_on
-      @cache.write("zakat/metals/v1/#{currency}/#{actual_date.iso8601}", quotes, expires_in: 400.days)
-      ttl = quotes.size == 2 ? (on == Date.current ? 4.hours : 30.days) : 10.minutes
+      fresh = response.data
+      actual_key = quote_key(fresh.values.first.quoted_on, currency)
+      @cache.write(actual_key, (@cache.read(actual_key) || {}).merge(fresh), expires_in: 400.days)
+      quotes = quotes.merge(fresh) { |_, previous, received| previous.quoted_on > received.quoted_on ? previous : received }
+      ttl = fresh.size == 2 ? (on == Date.current ? 4.hours : 30.days) : 10.minutes
       @cache.write("#{key}/checked", true, expires_in: ttl)
-      report_failure(on, currency, :partial_response) if quotes.size < 2
+      report_failure(on, currency, :partial_response) if fresh.size < 2
     else
       @cache.write("zakat/metals/cooldown", true, expires_in: 15.minutes) if response.error.failure_code == :rate_limited
       report_failure(on, currency, response.error.failure_code)
@@ -37,18 +36,22 @@ class Zakat::MetalPrices
   end
 
   private
+    def quote_key(date, currency)
+      "zakat/metals/v1/#{currency}/#{date.iso8601}"
+    end
+
     def cached_quotes(on, currency)
       found = {}
-      (0..7).each do |offset|
-        quotes = @cache.read("zakat/metals/v1/#{currency}/#{(on - offset).iso8601}")
+      keys = (0..7).map { |offset| quote_key(on - offset, currency) }
+      @cache.read_multi(*keys).values_at(*keys).each do |quotes|
         next unless quotes
 
         quotes.each do |metal, quote|
           next unless quote.currency == currency && quote.quoted_on.between?(on - 7, on) && quote.price_per_gram.positive?
 
-          found[metal] ||= quote
+          previous = found[metal]
+          found[metal] = quote if !previous || quote.quoted_on > previous.quoted_on
         end
-        break if found.size == 2
       end
       found
     end

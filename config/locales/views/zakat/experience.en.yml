@@ -26,21 +26,21 @@ en:
         complete: Complete assessment
         partial: Estimated assessment
         blocked: Additional information needed
-      complete_help: Based on the confirmed inventory, qualifying Hawl and dated valuations. Review the calculation before paying.
-      estimate_help: A projection from known qualifying wealth, conditional on personal eligibility, Nisab and a qualifying lunar year. Missing assets or deductions can change this amount; this is not a confirmed amount due.
+      complete_help: Based on the confirmed inventory, dates and valuations shown below.
+      estimate_help: This annual projection uses your known qualifying wealth. Confirm eligibility, Nisab and Hawl before using it as an amount due.
       gross_eligible: Known qualifying assets
-      eligible_deductions: Verified eligible deductions
+      eligible_deductions: Included eligible deductions
       net_zakatable: Known net qualifying wealth
       needs_information: Let's complete your wealth picture
       needs_information_help: Review ownership and asset details so Sure can calculate a useful estimate from your records.
       review_assets: Review detected assets
       assumptions_title: What this estimate assumes
       assumptions:
-        ownership: Personally assigned cash accounts are provisionally treated as yours. Confirm beneficial ownership, entrusted funds and prohibited interest; visibility alone does not establish ownership.
-        partial_inventory: Only the qualifying amounts shown below are included. Assets needing review are listed separately and have not been treated as zero.
-        debts: Unverified debt principal has not been deducted. Confirm qualifying debts and immediate unpaid obligations to refine the estimate.
-        history: Your completed Hawl and personal eligibility are not fully established. This is a conditional annual projection, not a confirmed religious obligation.
-        pricing: A dated silver quote is still needed to check Nisab. The projected rate assumes the threshold is met; no market price has been invented.
+        ownership: Confirm beneficial ownership of your cash accounts. This projection uses a 100% share for personally assigned cash accounts with no confirmation.
+        partial_inventory: Review the items listed below to complete your wealth inventory.
+        debts: Confirm your qualifying debts and immediate unpaid obligations to refine deductions.
+        history: Confirm your personal eligibility, lunar dates and continuity of qualifying wealth.
+        pricing: A dated silver price is needed to check Nisab.
         dates: Some balances, source histories or currency rates use clearly dated estimates. Review the observation dates in each asset's details.
         metals: Some metals use weight × purity × dated pure-metal price as a scrap-value estimate. Gemstones are excluded; unusual alloys need separate review.
         ratios: Some investments use your justified estimated qualifying proportion. No universal investment percentage is applied.
@@ -55,7 +55,12 @@ en:
         gold: Gold
         silver: Silver
       per_gram: /g
-      prices_pending: Dated market prices are being requested or pricing is not configured. Known financial amounts remain visible. You can refresh or add an optional manual quote in Assessment settings.
+      quote_needed: Dated price needed
+      prices_pending: Sure could not verify all market prices for this date. Try refreshing prices or supply an optional dated quote.
+      prices_configuration: Automatic metal pricing needs the server administrator to set %{key}. Your estimate can use known balances while you wait.
+      add_manual_quote: Optional manual metal quotes
+      manual_quote: User-supplied quote
+      manual_quote_help: If automatic pricing cannot supply a quote, enter the price per gram of pure metal, currency, date and source. Leave the fields blank to use automatic pricing.
       refresh_prices: Refresh metal prices
       confirm_hawl: Review Hawl
       categories:

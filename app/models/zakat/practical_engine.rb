@@ -53,6 +53,8 @@ class Zakat::PracticalEngine < Zakat::Engine
     end
 
     def classify(item, currency)
+      return super if item.ownership_state == "third_party"
+
       details = item.valuation.symbolize_keys
       candidate = item
       assumptions = item.issues.intersection(ESTIMATION_REASONS)

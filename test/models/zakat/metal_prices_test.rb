@@ -20,7 +20,7 @@ class Zakat::MetalPricesTest < Minitest::Test
 
   def response(date = @date)
     { success: true, base: "USD", timestamp: Time.utc(date.year, date.month, date.day, 12).to_i,
-      rates: { XAU: "0.0005", XAG: "0.04" } }
+      rates: { XAU: 0.0005, XAG: 0.04, USDXAU: 2000, USDXAG: 25 } }
   end
 
   def test_reciprocal_troy_ounce_rates_are_normalized_to_currency_per_gram_and_cached
@@ -93,5 +93,17 @@ class Zakat::MetalPricesTest < Minitest::Test
     prices = Zakat::MetalPrices.new(cache: @cache, provider: Provider::MetalpriceApi.new(api_key: "test-key", max_retries: 1))
     assert_includes prices.fetch(on: @date, currency: "USD").keys, :silver
     assert_requested request, times: 2
+  end
+
+  def test_partial_refresh_preserves_the_other_metal_with_its_original_quote_date
+    stub_request(:get, @url).to_return(body: response.to_json)
+    book.fetch(on: @date, currency: "USD")
+    stub_request(:get, "https://api.metalpriceapi.com/v1/2026-12-02?base=USD&currencies=XAU,XAG")
+      .to_return(body: response(@date + 1).merge(rates: { XAU: "0.00045" }).to_json)
+
+    quotes = book.fetch(on: @date + 1, currency: "USD")
+
+    assert_equal @date + 1, quotes.fetch(:gold).quoted_on
+    assert_equal @date, quotes[:silver]&.quoted_on
   end
 end

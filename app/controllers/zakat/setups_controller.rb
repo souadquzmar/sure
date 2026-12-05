@@ -25,7 +25,7 @@ class Zakat::SetupsController < Zakat::BaseController
       writer.save_hawl(submitted.permit(*Zakat::InputWriter::DATE_FIELDS).to_h,
         confirm_start: submitted[:confirm_start] == "1")
     when "assets"
-      rows = submitted.require(:accounts)
+      rows = submitted.fetch(:accounts, ActionController::Parameters.new)
       raise ActionController::BadRequest unless rows.is_a?(ActionController::Parameters)
 
       attributes = {}

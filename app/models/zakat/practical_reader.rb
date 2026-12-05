@@ -41,8 +41,9 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
       @metal_inputs = @profile ? @profile.metal_inputs.where(as_of: ..dates.max, confirmed_at: ..@observed_at)
         .where(account_id: [ nil, *@ids ]).to_a : []
       @quotes = {}
+      @dated_quotes = {}
       @last_source_changes = dates.index_with do |date|
-        Entry.where(account_id: @ids, date: ..date).group(:account_id).maximum(:updated_at)
+        Entry.where(account_id: @ids, date: ..date).excluding_pending.excluding_split_parents.group(:account_id).maximum(:updated_at)
       end
       crypto_ids = @accounts.select { |account| account.accountable_type == "Crypto" }.map(&:id)
       @crypto_symbols = Holding.where(account_id: crypto_ids, date: dates).joins(:security)
@@ -62,13 +63,13 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
         end
         component = Zakat::AssetInput.component_for(account)
         annotation = asset_annotation(account, component, date)
-        items << practical_item(account, date, balance, component, issues, annotation)
+        items << practical_item(account, date, balance, component, issues, annotation, settings)
         if account.accountable_type == "Investment" && @quality.holding_exposure?(account, balance, date)
           holdings_annotation = asset_annotation(account, "holdings", date)
-          items << practical_item(account, date, balance, "holdings", issues, holdings_annotation)
+          items << practical_item(account, date, balance, "holdings", issues, holdings_annotation, settings)
         end
       end
-      @metal_inputs.each { |metal| items << manual_metal(metal, date) if metal_active?(metal, date) }
+      @metal_inputs.each { |metal| items << manual_metal(metal, date, settings) if metal_active?(metal, date) }
       Contract::Endpoint.new(date:, items:, liabilities: debts, liability_inventory_confirmed: settings&.no_other_qualifying_debts,
         threshold_as_of: date, capacity: settings&.capacity_status || "unknown", evidence: confirmation(settings),
         inventory_complete: settings&.inventory_complete)
@@ -94,9 +95,9 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
       issues
     end
 
-    def practical_item(account, date, balance, component, issues, annotation)
+    def practical_item(account, date, balance, component, issues, annotation, settings)
       warnings = issues.intersection(Zakat::PracticalEngine::ESTIMATION_REASONS)
-      row = item(account, date, balance, component, issues - warnings, annotation)
+      row = item(account, date, balance, component, issues - warnings, annotation).with(source_observed_on: balance&.date)
       details = annotation&.valuation&.symbolize_keys || {}
       if row.fx.validation == :valid && row.fx.quoted_on != date
         warnings << :fx_estimated
@@ -129,41 +130,43 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
           (symbols.present? && symbols.all? { |symbol| %w[BTC ETH SOL USDC USDT].include?(symbol.to_s.upcase) })
       end
       if row.classification == "precious_metal"
-        row, details, metal_warnings = value_metal(row, details, date, annotation)
+        row, details, metal_warnings = value_metal(row, details, date, settings)
         warnings += metal_warnings
       end
-      row.with(valuation: details, source_observed_on: balance&.date, issues: (row.issues + warnings).uniq)
+      row.with(valuation: details, issues: (row.issues + warnings).uniq)
     end
 
-    def value_metal(row, details, date, annotation)
+    def value_metal(row, details, date, settings)
       if details[:use_account_value] == true && details[:reference].present? && row.source_observed_on == date
         return [ row, details.merge(method: "resale"), [] ]
       end
 
-      quote = market_quotes(date)[details[:metal]&.to_sym]
+      quote = dated_quotes(date, settings)[details[:metal]&.to_sym]
       valuation = Zakat::MetalValuation.new.call(metal: details[:metal], grams: details[:grams], purity: details[:purity],
-        price_per_gram: quote&.price_per_gram&.to_s("F"))
+        price_per_gram: quote&.normalized_price_per_gram)
       if valuation.amount
         fx = @fx.call(from: @currency, on: date)
-        details = details.merge(method: "pure_content", reference: quote.source, quoted_on: quote.quoted_on.iso8601)
+        details = details.merge(method: "pure_content", reference: quote.evidence.first.reference, quoted_on: quote.quoted_on.iso8601)
         row = row.with(source_amount: valuation.amount, original_currency: @currency, normalized_amount: valuation.amount,
-          fx:, data_state: :usable, issues: [], confirmed_owned_exclusions: zero_exclusions, normalized_owned_exclusions: zero_exclusions)
+          source_observed_on: quote.quoted_on, fx:, data_state: :usable, issues: [],
+          confirmed_owned_exclusions: zero_exclusions, normalized_owned_exclusions: zero_exclusions)
         [ row, details, [ :metal_estimated ] ]
       else
         [ row.with(data_state: :needs_review, issues: row.issues + [ :metal_details_needed ]), details, [] ]
       end
     end
 
-    def manual_metal(metal, date)
-      quote = market_quotes(date)[metal.metal.to_sym]
+    def manual_metal(metal, date, settings)
       exact_resale = metal.as_of == date ? metal.resale_value : nil
+      quote = dated_quotes(date, settings)[metal.metal.to_sym] unless exact_resale
       valuation = Zakat::MetalValuation.new.call(metal: metal.metal, grams: metal.grams, purity: metal.purity,
-        price_per_gram: quote&.price_per_gram&.to_s("F"), resale_value: exact_resale, reference: metal.reference)
+        price_per_gram: quote&.normalized_price_per_gram, resale_value: exact_resale, reference: metal.reference)
       currency = exact_resale ? metal.currency : @currency
       fx = @fx.call(from: currency, on: date)
       issues = valuation.amount ? [] : [ :metal_details_needed ]
       issues << :metal_estimated if valuation.state == :estimated
       issues << :fx_missing unless fx.validation == :valid
+      issues << :fx_estimated if fx.validation == :valid && fx.quoted_on != date
       evidence = Contract::Evidence.new(kind: :user_confirmation, source_key: metal.id, effective_on: date,
         observed_at: metal.confirmed_at, reference: "Metal inventory confirmed from #{metal.as_of.iso8601}")
       Contract::Item.new(source_key: "metal:#{metal.id}", component_key: "asset_value", source_type: "OtherAsset", as_of: date,
@@ -175,13 +178,14 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
         classification: "precious_metal", purpose: "personal_use", fx:, evidence: [ evidence ],
         data_state: valuation.amount && fx.validation == :valid ? :usable : :missing, issues:,
         valuation: { method: exact_resale ? "resale" : "pure_content", metal: metal.metal,
-          reference: exact_resale ? metal.reference : quote&.source, name: metal.name,
+          reference: exact_resale ? metal.reference : quote&.evidence&.first&.reference, name: metal.name,
           grams: metal.grams&.to_s("F"), purity: metal.purity&.to_s("F"), quoted_on: quote&.quoted_on&.iso8601 })
     end
 
     def practical_debt(account, date, balance, issues)
       debt = liability(account, date, balance, issues - Zakat::PracticalEngine::ESTIMATION_REASONS)
       annotation = @debts[[ account.id, date ]]
+      annotation = nil unless annotation&.confirmed_at && annotation.confirmed_at <= @observed_at
       if annotation && annotation.policy_id == Zakat::Policy.practical.id && annotation.evidence_reference.present? &&
           annotation.remaining_attributable_principal && annotation.eligible_principal
         remaining = debt.issues - [ :debt_unverified ]
@@ -205,24 +209,39 @@ class Zakat::PracticalReader < Zakat::AssessmentReader
     end
 
     def threshold_fact(date, settings)
-      quotes = %i[gold silver].filter_map do |metal|
-        manual_price = settings&.public_send("#{metal}_price_per_gram")
-        manual_date = settings&.public_send("#{metal}_quote_on")
-        manual_source = settings&.public_send("#{metal}_quote_source")
-        if manual_price&.positive? && manual_source.present? && manual_date&.between?(date - 7, date)
-          price, currency, quoted_on, source = manual_price, settings.public_send("#{metal}_quote_currency"), manual_date, manual_source
-        else
-          quote = market_quotes(date)[metal]
-          next unless quote
+      quotes = dated_quotes(date, settings)
+      Contract::ThresholdFact.new(as_of: date, basis: :silver, quotes: quotes.values,
+        issues: quotes[:silver]&.data_state == :usable ? [] : [ :threshold_missing ])
+    end
 
-          price, currency, quoted_on, source = quote.price_per_gram, quote.currency, quote.quoted_on, quote.source
-        end
-        fx = @fx.call(from: currency, on: date)
-        Contract::MetalQuote.new(metal:, price_per_gram: price, currency:, quoted_on:, normalized_price_per_gram: @fx.convert(price, fx), fx:,
-          evidence: [ Contract::Evidence.new(kind: :market_quote, source_key: metal.to_s, effective_on: quoted_on,
-            observed_at: @observed_at, reference: source) ], data_state: fx.validation == :valid ? :usable : :missing)
-      end
-      Contract::ThresholdFact.new(as_of: date, basis: :silver, quotes:, issues: quotes.any? { |quote| quote.metal == :silver } ? [] : [ :threshold_missing ])
+    def dated_quotes(date, settings)
+      @dated_quotes[date] ||= %i[gold silver].filter_map do |metal|
+        quote = manual_quote(metal, date, settings)
+        quote = normalize_quote(market_quotes(date)[metal], date, :market_quote) unless quote&.data_state == :usable
+        [ metal, quote ] if quote
+      end.to_h
+    end
+
+    def manual_quote(metal, date, settings)
+      price = settings&.public_send("#{metal}_price_per_gram")
+      quoted_on = settings&.public_send("#{metal}_quote_on")
+      source = settings&.public_send("#{metal}_quote_source")
+      return unless price&.positive? && source.present? && quoted_on&.between?(date - 7, date)
+
+      currency = settings.public_send("#{metal}_quote_currency")
+      quote = Provider::MetalpriceApi::Quote.new(metal:, currency:, price_per_gram: price, quoted_on:, source:)
+      normalize_quote(quote, date, :user_confirmation)
+    end
+
+    def normalize_quote(quote, date, kind)
+      return unless quote
+
+      fx = @fx.call(from: quote.currency, on: date)
+      evidence = Contract::Evidence.new(kind:, source_key: quote.metal.to_s, effective_on: quote.quoted_on,
+        observed_at: @observed_at, reference: quote.source)
+      Contract::MetalQuote.new(metal: quote.metal, price_per_gram: quote.price_per_gram, currency: quote.currency,
+        quoted_on: quote.quoted_on, normalized_price_per_gram: @fx.convert(quote.price_per_gram, fx), fx:,
+        evidence: [ evidence ], data_state: fx.validation == :valid ? :usable : :missing)
     end
 
     def market_quotes(date)

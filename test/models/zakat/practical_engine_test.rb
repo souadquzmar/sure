@@ -25,6 +25,17 @@ class Zakat::PracticalEngineTest < Minitest::Test
     assert_nil result.breakdown.last.included_amount
   end
 
+  def test_confirmed_third_party_assets_are_excluded_without_valuation_or_classification
+    third_party = cash(key: "third-party").with(component_key: "asset_value", source_type: "OtherAsset",
+      classification: "unknown", purpose: "unknown", ownership_state: "third_party", ownership_share: decimal(0),
+      source_amount: nil, normalized_amount: nil, data_state: :missing)
+
+    result = Zakat::Engine.new.call(practical_input(items: [ cash, third_party ]))
+
+    assert_equal :excluded, result.breakdown.last.treatment
+    assert_equal decimal(300), result.estimated_amount
+  end
+
   def test_missing_nisab_produces_an_explicitly_conditional_projection
     result = Zakat::Engine.new.call(practical_input(threshold: false))
 

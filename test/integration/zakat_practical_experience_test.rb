@@ -24,6 +24,14 @@ class ZakatPracticalExperienceTest < ActionDispatch::IntegrationTest
     assert_match(/projection/i, response.body)
   end
 
+  test "Arabic assessments render their own localized reading direction in the Sure layout" do
+    get zakat_assessment_path(date: @date, locale: :ar)
+
+    assert_response :success
+    assert_select "[data-testid='zakat-dashboard'][lang='ar'][dir='rtl'] h1", text: "الزكاة"
+    assert_select "[data-testid='zakat-expected']", text: /300\.00/
+  end
+
   test "one revision confirms multiple classifications and continuing ownership atomically" do
     other = create_zakat_cash(@user, closing_on: @date)
     sync_zakat_account(other)
@@ -55,12 +63,16 @@ class ZakatPracticalExperienceTest < ActionDispatch::IntegrationTest
   test "backdated changes refresh practical monthly snapshots after native materialization" do
     input = Zakat::PracticalReader.new(user: @user, requested_date: @date).call
     assert_equal BigDecimal("300"), Zakat::Engine.new.call(input).estimated_amount
-    @account.entries.create!(name: "Earlier spending", date: @date - 1, amount: 2000, currency: "USD", entryable: Transaction.new)
+    monthly = Zakat::MonthlySeries.new(user: @user, on: @date)
+    month_end = @date.beginning_of_month - 1
+    assert_equal BigDecimal("250"), monthly.call.find { |point| point.date == month_end }.result.estimated_amount
+    @account.entries.create!(name: "Earlier spending", date: month_end, amount: 2000, currency: "USD", entryable: Transaction.new)
     sync_zakat_account(@account)
     refreshed = Zakat::PracticalReader.new(user: @user, requested_date: @date).call
 
     assert_equal BigDecimal("250"), Zakat::Engine.new.call(refreshed).estimated_amount
     assert_not_equal input.sync_state.read_fingerprint, refreshed.sync_state.read_fingerprint
+    assert_equal BigDecimal("200"), monthly.call.find { |point| point.date == month_end }.result.estimated_amount
   end
 
   test "linked metal valuations replace the native asset once and preserve financial source rows" do
@@ -85,6 +97,47 @@ class ZakatPracticalExperienceTest < ActionDispatch::IntegrationTest
     patch zakat_setup_path(date: @date, step: "assets"), params: { zakat: "invalid" }
     assert_response :bad_request
     assert_not Zakat::Profile.exists?(user: @user)
+  end
+
+  test "setup continues through account review when there are no assets" do
+    user = users(:empty)
+    @account.destroy!
+
+    patch zakat_setup_path(date: @date, step: "assets"), params: { zakat: { revision: "0" } }
+
+    assert_redirected_to zakat_setup_path(date: @date, step: "metals")
+    assert_equal 2, Zakat::Profile.find_by!(user:).setup_step
+  end
+
+  test "a saved fallback metal quote values jewelry by weight on the assessment date" do
+    writer = Zakat::InputWriter.new(user: @user, as_of: @date, revision: 0, policy: Zakat::Policy.practical)
+    writer.save_date(currency: "USD", gold_price_per_gram: "50", gold_quote_on: @date,
+      gold_quote_currency: "USD", gold_quote_source: "Dated independent quote")
+    post zakat_metal_inputs_path, params: { zakat: { as_of: @date.iso8601, revision: "1", name: "Gold jewelry",
+      metal: "gold", grams: "20", purity: "0.75", ownership_share: "1", currency: "USD" } }
+
+    assert_response :see_other
+    input = Zakat::PracticalReader.new(user: @user, requested_date: @date, cached_prices_only: true).call
+    result = Zakat::Engine.new.call(input)
+    assert_equal BigDecimal("318.75"), result.estimated_amount
+    assert_equal BigDecimal("750"), result.breakdown.find { |row| row.classification == "precious_metal" }.included_amount
+  end
+
+  test "an exact native jewelry value can be confirmed as eligible resale value" do
+    account = Account.create_and_sync({ family: @user.family, owner: @user, name: "Gold jewelry", currency: "USD",
+      balance: 3000, accountable: OtherAsset.new }, skip_initial_sync: true, opening_balance_date: @date)
+    sync_zakat_account(account)
+    assert_equal BigDecimal("3000"), account.balances.find_by!(date: @date, currency: "USD").end_balance
+    Zakat::InputWriter.new(user: @user, as_of: @date, revision: 0, policy: Zakat::Policy.practical)
+      .save_assets(account.id => { classification: "precious_metal", ownership_status: "confirmed",
+        valuation: { metal: "gold", use_account_value: "true", reference: "Dated scrap valuation" } })
+
+    input = Zakat::PracticalReader.new(user: @user, requested_date: @date).call
+    result = Zakat::Engine.new.call(input)
+
+    row = result.breakdown.find { |entry| entry.source_key == account.id }
+    assert_equal BigDecimal("3000"), row.included_amount, row.reason_codes.inspect
+    assert_equal BigDecimal("375"), result.estimated_amount
   end
 
   test "manual quote fallback preserves an existing practical policy and inventory confirmation" do
