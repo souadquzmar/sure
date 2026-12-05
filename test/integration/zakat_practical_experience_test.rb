@@ -32,6 +32,25 @@ class ZakatPracticalExperienceTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='zakat-expected']", text: /300\.00/
   end
 
+  test "the dashboard shows included amounts and a direct task for unresolved debt" do
+    debt = Account.create_and_sync({ family: @user.family, owner: @user, name: "Credit card to review", currency: "USD",
+      balance: 500, accountable: CreditCard.new }, skip_initial_sync: true, opening_balance_date: @date)
+    sync_zakat_account(debt)
+
+    get zakat_assessment_path(date: @date)
+
+    assert_response :success
+    assert_select "summary", text: /Zakat test cash.*\$12,000\.00/m
+    assert_select "dt", text: "Applied Zakat rate"
+    assert_select "dd", text: "2.5%"
+    assert_select "dt", text: "Included eligible deductions"
+    assert_select "dd", text: "$0.00"
+    assert_select "p", text: /total reflects the deductions included so far/i
+    assert_select "a[href=?]", zakat_setup_path(date: @date, step: "debts"), text: "Review eligible debts"
+    assert_select "section[aria-labelledby='zakat-breakdown']", text: /Credit card to review/
+    assert_no_match(/METALPRICE_API_KEY/, response.body)
+  end
+
   test "one revision confirms multiple classifications and continuing ownership atomically" do
     other = create_zakat_cash(@user, closing_on: @date)
     sync_zakat_account(other)

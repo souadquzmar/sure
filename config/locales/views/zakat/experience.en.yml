@@ -16,25 +16,34 @@ en:
       price_estimated: Uses the latest reliable preceding market quote within seven days; its actual date is shown.
     experience:
       intro: Understand your expected Hanafi Zakat using the financial records you already keep in Sure.
-      method: Hanafi · 595g silver Nisab · 2.5% per lunar year
+      method: Hanafi · Nisab based on 595 g of silver
       get_started: Get started
-      review_setup: Review setup
+      continue_setup: Continue setup
       add_details: Add details
-      expected: Expected Zakat
+      expected: Expected annual Zakat
       annual_projection: Expected annual Zakat · conditional projection
       confidence:
         complete: Complete assessment
         partial: Estimated assessment
         blocked: Additional information needed
-      complete_help: Based on the confirmed inventory, dates and valuations shown below.
-      estimate_help: This annual projection uses your known qualifying wealth. Confirm eligibility, Nisab and Hawl before using it as an amount due.
+      complete_help: This assessment uses your confirmed Hawl, inventory and values.
+      estimate_help: This projection uses your known qualifying wealth. Confirm eligibility, Nisab and Hawl to determine what is due.
       gross_eligible: Known qualifying assets
       eligible_deductions: Included eligible deductions
       net_zakatable: Known net qualifying wealth
+      applied_rate: Applied Zakat rate
+      deductions_pending: This total reflects the deductions included so far. Review any outstanding debts for other eligible deductions.
       needs_information: Let's complete your wealth picture
       needs_information_help: Review ownership and asset details so Sure can calculate a useful estimate from your records.
       review_assets: Review detected assets
-      assumptions_title: What this estimate assumes
+      completion_tasks:
+        title: Next steps
+        assets: Review assets and ownership
+        metals: Check metal details
+        debts: Review eligible debts
+        hawl: Confirm eligibility and Hawl dates
+        pricing: Check dated metal prices
+        policy: Confirm assessment settings
       assumptions:
         ownership: Confirm beneficial ownership of your cash accounts. This projection uses a 100% share for personally assigned cash accounts with no confirmation.
         partial_inventory: Review the items listed below to complete your wealth inventory.
@@ -46,7 +55,7 @@ en:
         ratios: Some investments use your justified estimated qualifying proportion. No universal investment percentage is applied.
         principal: Some loan deductions use the native repayment schedule's near-term principal. This assumes scheduled installments remain unpaid; confirm against your lender's statement.
         policy: Older settings need confirmation under the active Hanafi policy before an estimate can be displayed.
-      resolve: Refine this estimate
+      resolve: Refine estimate
       nisab_hawl: Nisab and your lunar year
       hawl_status: Hawl status
       next_date: Lunar anniversary
@@ -56,8 +65,8 @@ en:
         silver: Silver
       per_gram: /g
       quote_needed: Dated price needed
-      prices_pending: Sure could not verify all market prices for this date. Try refreshing prices or supply an optional dated quote.
-      prices_configuration: Automatic metal pricing needs the server administrator to set %{key}. Your estimate can use known balances while you wait.
+      prices_pending: Some prices are missing for this date. Try refreshing prices or entering a dated quote.
+      prices_configuration: Ask your administrator to enable automatic metal prices.
       add_manual_quote: Optional manual metal quotes
       manual_quote: User-supplied quote
       manual_quote_help: If automatic pricing cannot supply a quote, enter the price per gram of pure metal, currency, date and source. Leave the fields blank to use automatic pricing.

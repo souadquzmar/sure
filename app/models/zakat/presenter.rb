@@ -89,6 +89,12 @@ class Zakat::Presenter
     %w[preferences assets metals debts hawl review][[ @profile&.setup_step || 0, 5 ].min]
   end
 
+  def setup_action
+    return :resolve unless onboarding?
+
+    resume_step == "preferences" ? :get_started : :continue_setup
+  end
+
   def categories
     rows.select { |row| row.treatment == :included && row.component_key != "debt" }.group_by do |row|
       category_for(row)
@@ -125,6 +131,19 @@ class Zakat::Presenter
     keys << :ratios if codes.include?(:ratio_estimated)
     keys << :policy if codes.include?(:policy_unapproved)
     keys
+  end
+
+  def completion_tasks
+    keys = assumption_keys
+    review_steps = review_rows.map { |row| review_step(row) }
+    tasks = []
+    tasks << :assets if review_steps.include?("assets") || keys.intersect?(%i[ownership ratios]) || input.eligibility.inventory_complete == false
+    tasks << :metals if review_steps.include?("metals") || keys.include?(:metals)
+    tasks << :debts if keys.intersect?(%i[debts principal])
+    tasks << :hawl if keys.include?(:history)
+    tasks << :pricing if keys.include?(:pricing)
+    tasks << :policy if keys.include?(:policy)
+    tasks
   end
 
   def quotes

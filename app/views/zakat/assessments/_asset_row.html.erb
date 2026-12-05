@@ -1,5 +1,12 @@
 <%# locals: (row:, assessment:) %>
-<%= render DS::Disclosure.new(title: assessment.account_name(row), align: :left, class: "min-w-0 break-words") do %>
+<%= render DS::Disclosure.new(align: :left, class: "min-w-0 break-words") do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <span class="flex min-w-0 items-center gap-2 pe-3 text-sm font-medium text-primary">
+      <%= icon "chevron-down", class: "shrink-0 [details[open]>summary_&]:rotate-180 motion-safe:transition-transform" %>
+      <span class="min-w-0 break-words"><%= assessment.account_name(row) %></span>
+    </span>
+    <bdi class="shrink-0 text-sm font-semibold tabular-nums text-primary privacy-sensitive"><%= assessment.format_money(row.included_amount) %></bdi>
+  <% end %>
   <div class="space-y-3 p-3 text-sm text-secondary">
     <dl class="grid gap-3 sm:grid-cols-2">
       <div><dt><%= t("zakat.dashboard.closing_balance") %></dt><dd class="font-medium text-primary privacy-sensitive"><%= assessment.format_money(row.source_amount, row.original_currency) %></dd></div>
